@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VGI·CL — Plataforma de Valoración Geriátrica Integral (Chile)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f3f6fb;
+      --rail-bg: #0b1222;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --accent: #2563eb;
+      --accent-sky: #0ea5e9;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.06);
+    }
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.14);
+      border-color: #bfdbfe;
+    }
+    .hero-clinical {
+      background: linear-gradient(135deg, #0b1222 0%, #15223e 55%, #1d4ed8 100%);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.35);
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      width: 100%;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: #94a3b8;
+      border-radius: 8px;
+      position: relative;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.28) 0%, rgba(14, 165, 233, 0.12) 100%);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 #38bdf8;
+    }
+    .nav-item.active i {
+      color: #38bdf8;
+    }
+    .field-input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.42rem 0.7rem;
+      font-size: 0.8125rem;
+      color: #0f172a;
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .tag-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .badge-normal { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-normal .tag-dot { background-color: #10b981; }
+    .badge-riesgo { background-color: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .badge-riesgo .tag-dot { background-color: #f59e0b; }
+    .badge-alterado { background-color: #fff1f2; color: #9f1239; border: 1px solid #fecdd3; }
+    .badge-alterado .tag-dot { background-color: #f43f5e; }
+    .badge-neutral { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .badge-neutral .tag-dot { background-color: #94a3b8; }
+    .badge-chile { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-chile .tag-dot { background-color: #2563eb; }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-0.5px);
+    }
+    .btn-secondary {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.42rem 0.75rem;
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .panel, .kpi-card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden bg-[#0b1222] text-white sticky top-0 z-30 no-print shadow-md">
+    <div class="px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span class="font-bold text-sm tracking-tight">VGI·CL</span>
+        <span class="text-xs text-slate-400 truncate">Evaluación Geriátrica</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-save-local-m" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-white">Guardar</button>
+        <button type="button" id="btn-mobile-menu" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white flex items-center gap-1" aria-label="Menú de módulos">
+          <i data-lucide="menu" class="w-3.5 h-3.5"></i> Módulos
+        </button>
+      </div>
+    </div>
+    <!-- Mobile Drawer -->
+    <div id="mobile-nav" class="hidden border-t border-white/10 bg-[#0f172a] px-3 py-3 space-y-2.5">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-tab="resumen" class="nav-item active">Resumen Clínico</button>
+        <button type="button" data-tab="handgrip" class="nav-item">Dinamometría</button>
+        <button type="button" data-tab="sarcopenia" class="nav-item">Sarcopenia / MMAE</button>
+        <button type="button" data-tab="funcionalidad" class="nav-item">Funcionalidad</button>
+        <button type="button" data-tab="nutricion" class="nav-item">Nutrición</button>
+        <button type="button" data-tab="cognicion" class="nav-item">Cognición y Ánimo</button>
+        <button type="button" data-tab="evidencia" class="nav-item col-span-2">Evidencia y Cortes Chile</button>
+      </div>
+      <div class="flex gap-1.5 pt-2 border-t border-white/10">
+        <button type="button" id="btn-preset-robusto-m" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium bg-white/10 text-slate-200">Robusto</button>
+        <button type="button" id="btn-preset-riesgo-m" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium bg-white/10 text-slate-200">Sarcopenia</button>
+        <button type="button" id="btn-clear-all-m" class="py-1.5 px-3 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-200">Limpiar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop Midnight-Navy Navigation Rail -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-[#0b1222] text-slate-300 sticky top-0 h-screen no-print shadow-xl z-20">
+    <!-- Brand Header -->
+    <div class="px-5 py-5 border-b border-white/10">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-sky-400 flex items-center justify-center text-white font-bold text-xs shadow-md shadow-blue-500/30">
+            VG
+          </div>
+          <div>
+            <h1 class="text-sm font-bold tracking-tight text-white leading-none">VGI·CL</h1>
+            <span class="text-[10px] font-medium text-sky-400 tracking-wide">GERIATRÍA CHILE</span>
+          </div>
+        </div>
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-slate-300">v2.0</span>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-2.5 leading-relaxed">Batería clínica basada en evidencia y validaciones nacionales</p>
+      <p class="text-[10px] text-slate-500 mt-1.5 pt-1.5 border-t border-white/10">Por <span class="text-slate-300 font-medium">Guillermo Leiva Manzor</span><br />Lic. en Nutrición y Dietética</p>
+    </div>
+
+    <!-- Navigation Sections -->
+    <nav id="desktop-nav" class="flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Módulos de evaluación">
+      <div>
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Panel Principal</p>
+        <button type="button" data-tab="resumen" class="nav-item active">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Resumen Clínico</span>
+        </button>
+      </div>
+
+      <div>
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Dominios Clínicos</p>
+        <div class="space-y-1">
+          <button type="button" data-tab="handgrip" class="nav-item">
+            <i data-lucide="gauge" class="w-4 h-4"></i>
+            <span>Dinamometría (Handgrip)</span>
+          </button>
+          <button type="button" data-tab="sarcopenia" class="nav-item">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+            <span>Sarcopenia y MMAE</span>
+          </button>
+          <button type="button" data-tab="funcionalidad" class="nav-item">
+            <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+            <span>Funcionalidad y Caídas</span>
+          </button>
+          <button type="button" data-tab="nutricion" class="nav-item">
+            <i data-lucide="scale" class="w-4 h-4"></i>
+            <span>Nutrición (MINSAL/MNA)</span>
+          </button>
+          <button type="button" data-tab="cognicion" class="nav-item">
+            <i data-lucide="brain" class="w-4 h-4"></i>
+            <span>Cognición y Ánimo</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Base Científica</p>
+        <button type="button" data-tab="evidencia" class="nav-item">
+          <i data-lucide="book-marked" class="w-4 h-4"></i>
+          <span>Evidencia y Cortes Chile</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Utility Controls Footer -->
+    <div class="p-4 border-t border-white/10 space-y-2.5 bg-white/[0.02]">
+      <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Casos demostrativos</p>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" id="btn-preset-robusto" class="py-1.5 px-2 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/15 text-slate-200 transition">Robusto</button>
+        <button type="button" id="btn-preset-riesgo" class="py-1.5 px-2 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/15 text-slate-200 transition">Sarcopenia</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+        <button type="button" id="btn-save-local" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center gap-1 transition">
+          <i data-lucide="save" class="w-3 h-3"></i> Guardar
+        </button>
+        <button type="button" id="btn-clear-all" class="py-1.5 px-2 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center gap-1 transition">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Limpiar
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Crisp Glass-White Patient Bar -->
+    <section class="bg-white/95 backdrop-blur border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 py-3 sticky top-0 z-10">
+      <div class="max-w-5xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Ficha del Paciente</span>
+          </div>
+          <span id="demo-banner" class="text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md">Caso demostrativo editable</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+          <div class="col-span-2">
+            <label for="pt-nombre" class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">Nombre / Iniciales</label>
+            <input id="pt-nombre" type="text" class="field-input" placeholder="Ej: M. R. S." />
+          </div>
+          <div>
+            <label for="pt-edad" class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">Edad (años)</label>
+            <input id="pt-edad" type="number" min="60" max="110" step="1" class="field-input tabular" />
+          </div>
+          <div>
+            <label for="pt-sexo" class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">Sexo</label>
+            <select id="pt-sexo" class="field-input">
+              <option value="M">Mujer</option>
+              <option value="H">Hombre</option>
+            </select>
+          </div>
+          <div>
+            <label for="pt-escolaridad" class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">Escolaridad</label>
+            <input id="pt-escolaridad" type="number" min="0" max="25" step="1" class="field-input tabular" />
+          </div>
+          <div>
+            <label for="pt-fecha" class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5">Fecha</label>
+            <input id="pt-fecha" type="date" class="field-input tabular" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+      <div class="max-w-5xl mx-auto">
+
+        <!-- ==================== TAB 1: RESUMEN VGI ==================== -->
+        <div id="tab-resumen" class="tab-panel space-y-6">
+
+          <!-- Executive Clinical Hero Banner -->
+          <div class="hero-clinical p-5 sm:p-6 text-white">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div class="space-y-2 max-w-2xl">
+                <div class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                  <span>Valoración Geriátrica Integral · Chile</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white" id="hero-patient-title">Resumen Clínico Multidimensional</h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" id="hero-clinical-lead">
+                  Evaluación sincronizada en 6 dominios geriátricos con puntos de corte chilenos (INTA U. de Chile, EMPAM-MINSAL y Rev. Méd. Chile).
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1" id="hero-alerts">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <!-- Global VGI Score Ring -->
+              <div class="flex items-center gap-4 bg-white/10 border border-white/15 rounded-xl px-4 py-3 shrink-0 backdrop-blur-xs">
+                <div class="relative w-16 h-16">
+                  <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"></circle>
+                    <circle id="vgi-score-ring" cx="32" cy="32" r="26" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="60"></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <span id="vgi-global-score" class="text-lg font-bold text-white tabular">--</span>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300">Índice Global VGI</p>
+                  <p id="vgi-global-label" class="text-sm font-bold text-white mt-0.5">--</p>
+                  <p class="text-[11px] text-slate-300">Promedio 6 dominios</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6-Domain Modern KPI Cards with Visual Progress Bars -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="summary-kpis">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Analytical Row: Radar + Sarcopenia Algorithm -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Radar Chart -->
+            <div class="panel p-5 lg:col-span-6 flex flex-col">
+              <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Perfil Funcional Multidimensional</h3>
+                  <p class="text-xs text-slate-500">Desempeño relativo normalizado (0–100%) en los 6 dominios</p>
+                </div>
+                <span class="tag badge-chile"><span class="tag-dot"></span>VGI 360°</span>
+              </div>
+              <div class="relative h-72 w-full">
+                <canvas id="chart-vgi-radar"></canvas>
+              </div>
+            </div>
+
+            <!-- Integrated Sarcopenia Algorithm -->
+            <div class="panel p-5 lg:col-span-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Algoritmo de Sarcopenia (Chile)</h3>
+                    <p class="text-xs text-slate-500">EWGSOP2 adaptado con cortes chilenos (Lera et al., 2015–2018)</p>
+                  </div>
+                  <span id="algo-final-badge" class="tag badge-neutral"><span class="tag-dot"></span>Sin datos</span>
+                </div>
+
+                <div class="space-y-2" id="sarcopenia-steps-summary">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                <p>
+                  Cohorte ALEXANDROS (INTA U. de Chile): prevalencia de sarcopenia de <strong class="text-slate-900">19,1%</strong> en ≥60 años (<strong class="text-slate-900">39,6%</strong> en ≥80 años) y mayor mortalidad si dinamometría ≤p25 (<strong class="text-slate-900">HR 1,39</strong>; IC 95%: 1,13–1,71).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clinical Report Generator -->
+          <div class="panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Informe Estructurado para Ficha Clínica</h3>
+                <p class="text-xs text-slate-500">Listo para copiar en RAYEN / SIDRA, imprimir o exportar en JSON</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button type="button" id="btn-copy-report" class="btn-primary inline-flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar texto
+                </button>
+                <button type="button" id="btn-print-report" class="btn-secondary inline-flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / PDF
+                </button>
+                <button type="button" id="btn-export-json" class="btn-secondary inline-flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar JSON
+                </button>
+              </div>
+            </div>
+            <pre id="clinical-report-text" class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed overflow-x-auto tabular"></pre>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 2: HANDGRIP (CHILE) ==================== -->
+        <div id="tab-handgrip" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Dinamometría de Prensión Manual (Handgrip)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Curvas percentilares y puntos de corte validados en Chile · Lera et al., <em>Clin Interv Aging</em> 2018 (n = 5.250)</p>
+            </div>
+            <span class="tag badge-chile"><span class="tag-dot"></span>Validación Chile (INTA)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Measurement Entry -->
+            <div class="panel p-5 lg:col-span-5 space-y-4">
+              <div class="bg-blue-50/70 border border-blue-200/80 rounded-lg px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed">
+                <strong class="text-blue-900">Protocolo Southampton (JAMAR):</strong> Paciente sentado, antebrazos apoyados, codo en 90°. Registrar hasta 3 intentos por mano; el sistema extrae el <strong>valor máximo (kg)</strong>.
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-2.5">
+                  <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-1">Mano Derecha (kg)</h3>
+                  <div>
+                    <label for="hg-r1" class="block text-[11px] text-slate-500 mb-0.5">Intento 1</label>
+                    <input id="hg-r1" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 18.5" />
+                  </div>
+                  <div>
+                    <label for="hg-r2" class="block text-[11px] text-slate-500 mb-0.5">Intento 2</label>
+                    <input id="hg-r2" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 19.2" />
+                  </div>
+                  <div>
+                    <label for="hg-r3" class="block text-[11px] text-slate-500 mb-0.5">Intento 3</label>
+                    <input id="hg-r3" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 18.8" />
+                  </div>
+                </div>
+                <div class="space-y-2.5">
+                  <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-1">Mano Izquierda (kg)</h3>
+                  <div>
+                    <label for="hg-l1" class="block text-[11px] text-slate-500 mb-0.5">Intento 1</label>
+                    <input id="hg-l1" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 16.5" />
+                  </div>
+                  <div>
+                    <label for="hg-l2" class="block text-[11px] text-slate-500 mb-0.5">Intento 2</label>
+                    <input id="hg-l2" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 17.0" />
+                  </div>
+                  <div>
+                    <label for="hg-l3" class="block text-[11px] text-slate-500 mb-0.5">Intento 3</label>
+                    <input id="hg-l3" type="number" min="0" max="90" step="0.1" class="field-input tabular" placeholder="Ej: 16.4" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100">
+                <label for="hg-dominante" class="block text-xs font-medium text-slate-700 mb-1">Lateralidad dominante</label>
+                <select id="hg-dominante" class="field-input">
+                  <option value="derecha">Derecha</option>
+                  <option value="izquierda">Izquierda</option>
+                </select>
+              </div>
+
+              <div id="hg-result-box" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Right: Percentile Curve Chart -->
+            <div class="panel p-5 lg:col-span-7 flex flex-col space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Curvas Percentilares de Referencia (Chile)</h3>
+                  <p class="text-xs text-slate-500" id="hg-chart-subtitle">Regresión cuantílica en adultos mayores ≥60 años (Lera et al., 2018)</p>
+                </div>
+                <span id="hg-percentile-pill" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+
+              <div class="relative h-80 w-full">
+                <canvas id="chart-handgrip"></canvas>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Corte Global (p25)</p>
+                  <p class="font-bold text-slate-900 mt-0.5 tabular">H ≤ 27 kg · M ≤ 15 kg</p>
+                  <p class="text-[11px] text-slate-500">n = 5.250 chilenos ≥60a</p>
+                </div>
+                <div class="p-3 rounded-lg bg-rose-50/70 border border-rose-200/80">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-rose-500">Mortalidad (≤ p25)</p>
+                  <p class="font-bold text-rose-800 mt-0.5 tabular">HR 1,39 (1,13–1,71)</p>
+                  <p class="text-[11px] text-rose-700/80">Seguimiento 9,2 años</p>
+                </div>
+                <div class="p-3 rounded-lg bg-blue-50/60 border border-blue-200/70">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-blue-500">Limitación Funcional</p>
+                  <p class="font-bold text-slate-900 mt-0.5 tabular">AIVD p=0,001 · TUG p=0,0001</p>
+                  <p class="text-[11px] text-slate-500">65% limitación AIVD si ≤ p25</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full Normative Table -->
+          <div class="panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Tabla Normativa de Percentiles (kg) — Población Chilena ≥60 años</h3>
+                <p class="text-xs text-slate-500">Lera L, Albala C, Leyton B, et al. <em>Clin Interv Aging</em> 2018;13:317–324 (Tabla 2).</p>
+              </div>
+              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+                <button type="button" id="btn-norm-m" class="px-3 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white">Mujeres (n=3.294)</button>
+                <button type="button" id="btn-norm-h" class="px-3 py-1 text-xs font-semibold rounded-md text-slate-600">Hombres (n=1.956)</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse tabular" id="handgrip-norm-table">
+                <!-- Populated dynamically -->
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 3: SARCOPENIA & MMAE ==================== -->
+        <div id="tab-sarcopenia" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Sarcopenia, Masa Muscular Apendicular y Marcha</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tamizaje SARC-F + Ecuación antropométrica chilena (Lera et al., 2014–2015) + Velocidad de marcha</p>
+            </div>
+            <span class="tag badge-chile"><span class="tag-dot"></span>Validación Chile vs. DXA</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: SARC-F -->
+            <div class="panel p-5 lg:col-span-5 space-y-4">
+              <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Cuestionario SARC-F</h3>
+                  <p class="text-xs text-slate-500">Malmstrom &amp; Morley (2013) · Corte ≥ 4 pts</p>
+                </div>
+                <span id="sarcf-badge" class="tag badge-neutral"><span class="tag-dot"></span>0 / 10</span>
+              </div>
+
+              <div class="divide-y divide-slate-100" id="sarcf-items">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+
+            <!-- Right: Anthropometric Equation + Gait Speed -->
+            <div class="panel p-5 lg:col-span-7 space-y-5">
+              <div class="pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900">Estimación Antropométrica de MMAE e IMMAE (Chile)</h3>
+                <p class="text-xs text-slate-500">Ecuación INTA U. de Chile (Lera et al., 2014 y 2015, <em>Nutrición Hospitalaria</em>)</p>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="ant-peso" class="block text-[11px] font-semibold text-slate-600 mb-1">Peso (kg)</label>
+                  <input id="ant-peso" type="number" min="25" max="200" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="ant-talla" class="block text-[11px] font-semibold text-slate-600 mb-1">Talla (cm)</label>
+                  <input id="ant-talla" type="number" min="110" max="210" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="ant-rodilla" class="block text-[11px] font-semibold text-slate-600 mb-1">Altura rodilla (cm)</label>
+                  <input id="ant-rodilla" type="number" min="30" max="70" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="ant-pantorrilla" class="block text-[11px] font-semibold text-slate-600 mb-1">Circ. pantorrilla (cm)</label>
+                  <input id="ant-pantorrilla" type="number" min="15" max="60" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="ant-cadera" class="block text-[11px] font-semibold text-slate-600 mb-1">Circ. cadera (cm)</label>
+                  <input id="ant-cadera" type="number" min="50" max="160" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dinamometría máx (kg)</label>
+                  <div id="ant-hg-sync" class="field-input bg-slate-100 text-slate-700 font-bold tabular">--</div>
+                </div>
+              </div>
+
+              <div id="immae-result-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600 leading-relaxed">
+                <strong class="text-slate-900">Fórmula (Lera et al., 2014):</strong> MMAE (kg) = 0,107×Peso + 0,251×Altura rodilla + 0,197×Pantorrilla + 0,047×Dinamometría − 0,034×Cadera + 3,417×(Hombre=1) − 0,020×Edad − 7,646.<br />
+                <strong class="text-slate-900">Cortes IMMAE Chile (Lera et al., 2015):</strong> Ecuación: H &lt; 7,45 kg/m² · M &lt; 5,88 kg/m² (S: 80%/77%; E: 92%/89% vs. DXA). Referencia DXA: H &lt; 7,19 · M &lt; 5,77 kg/m².
+              </div>
+
+              <!-- Gait Speed -->
+              <div class="pt-4 border-t border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">Velocidad de Marcha</h4>
+                    <p class="text-xs text-slate-500">Corte EWGSOP2 / Lera et al. (2017): ≤ 0,8 m/s indica rendimiento físico bajo</p>
+                  </div>
+                  <span id="gait-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label for="gait-dist" class="block text-[11px] font-semibold text-slate-600 mb-1">Distancia</label>
+                    <select id="gait-dist" class="field-input">
+                      <option value="3">3 metros (ALEXANDROS)</option>
+                      <option value="4">4 metros (EWGSOP2)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="gait-time" class="block text-[11px] font-semibold text-slate-600 mb-1">Tiempo (segundos)</label>
+                    <input id="gait-time" type="number" min="0.5" max="60" step="0.1" class="field-input tabular" placeholder="Ej: 4.2" />
+                  </div>
+                  <div>
+                    <button type="button" data-timer-target="gait-time" class="btn-open-timer btn-primary w-full py-2 flex items-center justify-center gap-1.5">
+                      <i data-lucide="timer" class="w-3.5 h-3.5"></i> Cronómetro
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 4: FUNCIONALIDAD & CAÍDAS ==================== -->
+        <div id="tab-funcionalidad" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Funcionalidad y Riesgo de Caídas</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pruebas oficiales del Examen de Medicina Preventiva del Adulto Mayor (EMPAM-MINSAL)</p>
+            </div>
+            <span class="tag badge-chile"><span class="tag-dot"></span>Normativa MINSAL</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- TUG -->
+            <div class="panel p-5 space-y-4">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Timed Up and Go (TUG 3 metros)</h3>
+                  <p class="text-xs text-slate-500">Equilibrio dinámico · EMPAM / Mancilla et al. (2015)</p>
+                </div>
+                <span id="tug-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Levantarse desde silla sin apoyabrazos, caminar 3 m hasta marca, girar y volver a sentarse. Cronometrar desde que despega la espalda hasta retornar.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                  <label for="func-tug" class="block text-[11px] font-semibold text-slate-600 mb-1">Tiempo TUG (segundos)</label>
+                  <input id="func-tug" type="number" min="1" max="120" step="0.1" class="field-input tabular" placeholder="Ej: 12.5" />
+                </div>
+                <button type="button" data-timer-target="func-tug" class="btn-open-timer btn-primary py-2 flex items-center justify-center gap-1.5">
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i> Cronometrar TUG
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center text-[11px] pt-1">
+                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"><strong>≤ 10 s</strong><br />Normal</div>
+                <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"><strong>11 – 20 s</strong><br />Riesgo leve</div>
+                <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900"><strong>&gt; 20 s</strong><br />Alto riesgo</div>
+              </div>
+            </div>
+
+            <!-- Estación Unipodal -->
+            <div class="panel p-5 space-y-4">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Estación Unipodal</h3>
+                  <p class="text-xs text-slate-500">Equilibrio estático · EMPAM-MINSAL</p>
+                </div>
+                <span id="unipodal-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                De pie con brazos cruzados sobre el tórax, flexionar cadera y rodilla a 90°. Realizar hasta 3 intentos por pie y registrar el mejor tiempo.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="func-uni-der" class="block text-[11px] font-semibold text-slate-600 mb-1">Mejor tiempo pie derecho (s)</label>
+                  <div class="flex gap-1.5">
+                    <input id="func-uni-der" type="number" min="0" max="60" step="0.1" class="field-input tabular" />
+                    <button type="button" data-timer-target="func-uni-der" class="btn-open-timer btn-secondary px-2.5" title="Cronometrar">
+                      <i data-lucide="timer" class="w-3.5 h-3.5 text-blue-600"></i>
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label for="func-uni-izq" class="block text-[11px] font-semibold text-slate-600 mb-1">Mejor tiempo pie izquierdo (s)</label>
+                  <div class="flex gap-1.5">
+                    <input id="func-uni-izq" type="number" min="0" max="60" step="0.1" class="field-input tabular" />
+                    <button type="button" data-timer-target="func-uni-izq" class="btn-open-timer btn-secondary px-2.5" title="Cronometrar">
+                      <i data-lucide="timer" class="w-3.5 h-3.5 text-blue-600"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-center text-[11px] pt-1">
+                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900"><strong>≥ 5 s</strong> (ambos pies): Normal</div>
+                <div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-900"><strong>≤ 4 s</strong> (al menos un pie): Alterado</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barthel Index -->
+          <div class="panel p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Índice de Barthel (Actividades Básicas de la Vida Diaria)</h3>
+                <p class="text-xs text-slate-500">Clasificación MINSAL Chile: 100 Independiente · 60–95 Leve · 40–55 Moderada · 20–35 Severa · &lt;20 Total</p>
+              </div>
+              <span id="barthel-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5" id="barthel-items">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 5: NUTRICIÓN ==================== -->
+        <div id="tab-nutricion" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Evaluación Nutricional Geriátrica</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Puntos de corte IMC Adulto Mayor MINSAL Chile, Perímetro de Cintura (ENS) y Cribado MNA-SF</p>
+            </div>
+            <span class="tag badge-chile"><span class="tag-dot"></span>MINSAL + MNA-SF</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Anthropometry -->
+            <div class="panel p-5 lg:col-span-5 space-y-4">
+              <div class="pb-2.5 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900">Antropometría (MINSAL Chile ≥65 años)</h3>
+                <p class="text-xs text-slate-500">Peso, talla y pantorrilla sincronizados con módulo Sarcopenia</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="nut-peso" class="block text-[11px] font-semibold text-slate-600 mb-1">Peso (kg)</label>
+                  <input id="nut-peso" type="number" min="25" max="200" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="nut-talla" class="block text-[11px] font-semibold text-slate-600 mb-1">Talla (cm)</label>
+                  <input id="nut-talla" type="number" min="110" max="210" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="nut-cintura" class="block text-[11px] font-semibold text-slate-600 mb-1">Perímetro cintura (cm)</label>
+                  <input id="nut-cintura" type="number" min="40" max="180" step="0.1" class="field-input tabular" />
+                </div>
+                <div>
+                  <label for="nut-pantorrilla" class="block text-[11px] font-semibold text-slate-600 mb-1">Circ. pantorrilla (cm)</label>
+                  <input id="nut-pantorrilla" type="number" min="15" max="60" step="0.1" class="field-input tabular" />
+                </div>
+              </div>
+
+              <div id="imc-result-box" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+                <p class="font-bold text-slate-800">Clasificación IMC Adulto Mayor (MINSAL):</p>
+                <div class="grid grid-cols-2 gap-1 tabular">
+                  <span>Bajo peso: <strong>&lt; 23,0</strong></span>
+                  <span>Normal: <strong>23,0 – 27,9</strong></span>
+                  <span>Sobrepeso: <strong>28,0 – 31,9</strong></span>
+                  <span>Obesidad: <strong>≥ 32,0</strong></span>
+                </div>
+                <p class="pt-1 text-slate-500">Perímetro de cintura riesgo metabólico (ENS Chile): H ≥ 102 cm · M ≥ 88 cm.</p>
+              </div>
+            </div>
+
+            <!-- MNA-SF -->
+            <div class="panel p-5 lg:col-span-7 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Mini Nutritional Assessment — Forma Corta (MNA-SF)</h3>
+                  <p class="text-xs text-slate-500">0–14 puntos · 12–14 Normal · 8–11 Riesgo · 0–7 Malnutrición</p>
+                </div>
+                <span id="mnasf-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+              <div class="divide-y divide-slate-100" id="mnasf-items">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 6: COGNICIÓN & ÁNIMO ==================== -->
+        <div id="tab-cognicion" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Esfera Cognitiva y Afectiva</h2>
+              <p class="text-xs text-slate-500 mt-0.5">MMSE Abreviado (EMPAM), Cuestionario de Pfeffer (Quiroga et al., 2004) y Yesavage GDS-5 (Hoyl et al., 2000)</p>
+            </div>
+            <span class="tag badge-chile"><span class="tag-dot"></span>Validación Chile</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- MMSE Abreviado -->
+            <div class="panel p-5 lg:col-span-6 space-y-4">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Minimental Abreviado (MMSE-EFAM)</h3>
+                  <p class="text-xs text-slate-500">EMPAM-MINSAL (19 pts) · Corte alterado &lt; 13 pts</p>
+                </div>
+                <span id="mmse-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+              <div class="divide-y divide-slate-100" id="mmse-items">
+                <!-- Populated via JS -->
+              </div>
+              <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <strong class="text-slate-900">Criterio MINSAL EMPAM:</strong> Puntaje &lt; 13 indica sospecha de deterioro cognitivo y requiere aplicar <strong>Pfeffer (PFAQ)</strong> al informante y derivar a evaluación médica. (Actualización Manual de Geriatría 2019 sugiere umbral &lt; 14).
+              </div>
+            </div>
+
+            <!-- GDS-5 -->
+            <div class="panel p-5 lg:col-span-6 space-y-4">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Depresión Geriátrica Yesavage (GDS-5)</h3>
+                  <p class="text-xs text-slate-500">Hoyl, Valenzuela &amp; Marín (2000, <em>Rev Med Chile</em>)</p>
+                </div>
+                <span id="gds-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+              </div>
+              <p class="text-xs text-slate-600">
+                Responda según la última semana. Un puntaje <strong>≥ 2</strong> sugiere sospecha de depresión y justifica evaluación clínica o GDS-15.
+              </p>
+              <div class="divide-y divide-slate-100" id="gds-items">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Pfeffer PFAQ -->
+          <div class="panel p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Cuestionario de Actividades Funcionales de Pfeffer (PFAQ)</h3>
+                <p class="text-xs text-slate-500">Quiroga, Albala &amp; Klaasen (2004, <em>Rev Med Chile</em> 132:467–478) · Corte ≥ 6 pts (S: 89,2%, E: 70,7%; con MMSE S: 94,4%, E: 83,3%)</p>
+              </div>
+              <span id="pfeffer-badge" class="tag badge-neutral"><span class="tag-dot"></span>--</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5" id="pfeffer-items">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 7: EVIDENCIA CHILE ==================== -->
+        <div id="tab-evidencia" class="tab-panel hidden space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-3 pb-1">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-slate-900">Respaldo Científico y Validaciones en Chile</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Referencia metodológica de puntos de corte, ecuaciones y propiedades psicométricas.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="ev-search" type="text" placeholder="Filtrar instrumento o autor..." class="field-input w-52 text-xs" />
+              <select id="ev-filter" class="field-input w-44 text-xs">
+                <option value="all">Todas las fuentes</option>
+                <option value="chile">Validación directa Chile</option>
+                <option value="internacional">Consenso aplicado en Chile</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="evidence-cards">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white px-4 sm:px-6 lg:px-8 py-3 mt-auto no-print">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <p><strong class="text-slate-800">VGI·CL</strong> · Desarrollado por <strong class="text-slate-800">Guillermo Leiva Manzor</strong>, Licenciado en Nutrición y Dietética. Herramienta de apoyo clínico; no sustituye el juicio profesional.</p>
+        <p>Fuentes: INTA U. de Chile (ALEXANDROS) · MINSAL EMPAM · Rev. Méd. Chile</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Clinical Stopwatch Modal -->
+  <div id="timer-modal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-xs w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="timer" class="w-4 h-4 text-blue-600"></i>
+          <span id="timer-title">Cronómetro Clínico</span>
+        </h3>
+        <button type="button" id="timer-close" class="p-1 text-slate-400 hover:text-slate-800 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="text-center py-5 bg-slate-950 rounded-xl">
+        <div id="timer-display" class="text-4xl font-mono font-bold text-sky-400 tracking-tight tabular">00.0 s</div>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="timer-start" class="btn-primary py-2 text-center">Iniciar</button>
+        <button type="button" id="timer-stop" class="btn-secondary py-2 text-center">Detener</button>
+        <button type="button" id="timer-reset" class="btn-secondary py-2 text-center">Reiniciar</button>
+      </div>
+      <button type="button" id="timer-apply" class="w-full py-2.5 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+        Aplicar tiempo al campo
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED CHILEAN NORMATIVE DATA & CLINICAL INSTRUMENTS
+    // =========================================================================
+    const HANDGRIP_NORMS_CHILE = {
+      H: {
+        label: 'Hombres (n = 1.956)',
+        globalCutoff: 27.0,
+        groups: ['60–64.9', '65–69.9', '70–74.9', '75–79.9', '≥80'],
+        data: {
+          '60–64.9': { n: 314, p5: 22.0, p10: 25.7, p25: 30.4, p50: 37.9, p75: 41.8, p90: 47.9, p95: 49.4 },
+          '65–69.9': { n: 737, p5: 20.0, p10: 23.8, p25: 28.2, p50: 34.5, p75: 39.5, p90: 43.5, p95: 46.5 },
+          '70–74.9': { n: 373, p5: 20.0, p10: 20.0, p25: 25.9, p50: 31.6, p75: 37.5, p90: 43.7, p95: 46.7 },
+          '75–79.9': { n: 307, p5: 19.6, p10: 20.6, p25: 25.2, p50: 29.7, p75: 35.5, p90: 40.0, p95: 47.0 },
+          '≥80':     { n: 225, p5: 16.0, p10: 20.0, p25: 21.4, p50: 26.3, p75: 31.4, p90: 37.5, p95: 43.8 },
+          'Total':   { n: 1956, p5: 20.1, p10: 22.5, p25: 27.0, p50: 32.7, p75: 37.9, p90: 42.8, p95: 46.9 }
+        }
+      },
+      M: {
+        label: 'Mujeres (n = 3.294)',
+        globalCutoff: 15.0,
+        groups: ['60–64.9', '65–69.9', '70–74.9', '75–79.9', '≥80'],
+        data: {
+          '60–64.9': { n: 535, p5: 11.3, p10: 13.4, p25: 17.7, p50: 21.7, p75: 26.0, p90: 30.0, p95: 32.0 },
+          '65–69.9': { n: 1129, p5: 9.0, p10: 11.0, p25: 15.6, p50: 20.0, p75: 24.0, p90: 27.8, p95: 30.2 },
+          '70–74.9': { n: 688, p5: 10.0, p10: 11.6, p25: 16.2, p50: 20.0, p75: 25.1, p90: 30.9, p95: 34.6 },
+          '75–79.9': { n: 498, p5: 10.0, p10: 10.1, p25: 13.5, p50: 18.0, p75: 21.4, p90: 28.9, p95: 32.0 },
+          '≥80':     { n: 444, p5: 7.0, p10: 9.4, p25: 11.7, p50: 15.5, p75: 19.4, p90: 24.1, p95: 28.7 },
+          'Total':   { n: 3294, p5: 9.5, p10: 11.2, p25: 15.3, p50: 19.3, p75: 23.4, p90: 29.8, p95: 31.3 }
+        }
+      }
+    };
+
+    const SARCF_QUESTIONS = [
+      { id: 'fuerza', label: '1. Fuerza: ¿Dificultad para levantar y cargar 4,5 kg?', opts: ['Ninguna (0)', 'Alguna (1)', 'Mucha / incapaz (2)'] },
+      { id: 'caminar', label: '2. Asistencia para caminar: ¿Dificultad para cruzar una habitación?', opts: ['Ninguna (0)', 'Alguna (1)', 'Mucha / ayuda (2)'] },
+      { id: 'silla', label: '3. Levantarse de una silla o cama:', opts: ['Ninguna (0)', 'Alguna (1)', 'Mucha / incapaz (2)'] },
+      { id: 'escaleras', label: '4. Subir 10 escalones:', opts: ['Ninguna (0)', 'Alguna (1)', 'Mucha / incapaz (2)'] },
+      { id: 'caidas', label: '5. Caídas en el último año:', opts: ['Ninguna (0)', '1 a 3 caídas (1)', '4 o más (2)'] }
+    ];
+
+    const BARTHEL_QUESTIONS = [
+      { id: 'comer', label: 'Comer', opts: [{ v: 10, t: 'Independiente (10)' }, { v: 5, t: 'Necesita ayuda (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'lavarse', label: 'Lavarse (baño/ducha)', opts: [{ v: 5, t: 'Independiente (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'vestirse', label: 'Vestirse', opts: [{ v: 10, t: 'Independiente (10)' }, { v: 5, t: 'Necesita ayuda (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'arreglarse', label: 'Arreglarse (aseo personal)', opts: [{ v: 5, t: 'Independiente (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'deposiciones', label: 'Control de deposiciones', opts: [{ v: 10, t: 'Continente (10)' }, { v: 5, t: 'Accidente ocasional (5)' }, { v: 0, t: 'Incontinente (0)' }] },
+      { id: 'miccion', label: 'Control de micción', opts: [{ v: 10, t: 'Continente (10)' }, { v: 5, t: 'Accidente ocasional (5)' }, { v: 0, t: 'Incontinente / sonda (0)' }] },
+      { id: 'wc', label: 'Uso del retrete (WC)', opts: [{ v: 10, t: 'Independiente (10)' }, { v: 5, t: 'Necesita ayuda (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'traslado', label: 'Trasladarse (silla–cama)', opts: [{ v: 15, t: 'Independiente (15)' }, { v: 10, t: 'Mínima ayuda (10)' }, { v: 5, t: 'Gran ayuda (5)' }, { v: 0, t: 'Dependiente (0)' }] },
+      { id: 'deambular', label: 'Deambular', opts: [{ v: 15, t: 'Independiente ≥50 m (15)' }, { v: 10, t: 'Con ayuda de persona (10)' }, { v: 5, t: 'Independiente silla ruedas (5)' }, { v: 0, t: 'Inmóvil (0)' }] },
+      { id: 'escalones', label: 'Subir y bajar escalones', opts: [{ v: 10, t: 'Independiente (10)' }, { v: 5, t: 'Necesita ayuda (5)' }, { v: 0, t: 'Incapaz (0)' }] }
+    ];
+
+    const MNASF_QUESTIONS = [
+      { id: 'ingesta', label: 'A. Disminución de ingesta (últimos 3 meses)', opts: [{ v: 0, t: 'Ha comido mucho menos (0)' }, { v: 1, t: 'Ha comido menos (1)' }, { v: 2, t: 'Ha comido igual (2)' }] },
+      { id: 'peso', label: 'B. Pérdida reciente de peso (últimos 3 meses)', opts: [{ v: 0, t: 'Pérdida > 3 kg (0)' }, { v: 1, t: 'No lo sabe (1)' }, { v: 2, t: 'Pérdida entre 1 y 3 kg (2)' }, { v: 3, t: 'Sin pérdida de peso (3)' }] },
+      { id: 'movilidad', label: 'C. Movilidad', opts: [{ v: 0, t: 'De la cama al sillón (0)' }, { v: 1, t: 'Autonomía en el interior (1)' }, { v: 2, t: 'Sale del domicilio (2)' }] },
+      { id: 'estres', label: 'D. Enfermedad aguda o estrés psicológico (3 m)', opts: [{ v: 0, t: 'Sí (0)' }, { v: 2, t: 'No (2)' }] },
+      { id: 'neuro', label: 'E. Problemas neuropsicológicos', opts: [{ v: 0, t: 'Demencia o depresión grave (0)' }, { v: 1, t: 'Demencia leve (1)' }, { v: 2, t: 'Sin problemas psicológicos (2)' }] },
+      { id: 'imc_cp', label: 'F. IMC o Circunferencia de Pantorrilla (CP)', opts: [{ v: 0, t: 'IMC < 19 (o CP < 31 cm) (0)' }, { v: 1, t: 'IMC 19 a < 21 (1)' }, { v: 2, t: 'IMC 21 a < 23 (2)' }, { v: 3, t: 'IMC ≥ 23 (o CP ≥ 31 cm) (3)' }] }
+    ];
+
+    const MMSE_EFAM_QUESTIONS = [
+      { id: 'orientacion', label: '1. Orientación temporal', max: 4, desc: 'Mes, día del mes, año y día de la semana (1 pto c/u)' },
+      { id: 'memoria_inm', label: '2. Memoria inmediata', max: 3, desc: 'Repetir: árbol, mesa, avión (1 pto c/u)' },
+      { id: 'atencion', label: '3. Atención y cálculo', max: 5, desc: 'Serie inversa 1-3-5-7-9 → 9-7-5-3-1 (máx. 5)' },
+      { id: 'orden', label: '4. Orden en 3 etapas', max: 3, desc: 'Tomar papel, doblar por mitad, poner en el suelo' },
+      { id: 'memoria_dif', label: '5. Memoria diferida', max: 3, desc: 'Recordar espontáneamente: árbol, mesa, avión' },
+      { id: 'dibujo', label: '6. Praxia constructiva', max: 1, desc: 'Copiar dos círculos superpuestos con intersección' }
+    ];
+
+    const GDS5_QUESTIONS = [
+      { id: 'q1', text: '1. ¿Está básicamente satisfecho(a) con su vida?', positiveOn: 'no' },
+      { id: 'q2', text: '2. ¿Se siente con frecuencia aburrido(a)?', positiveOn: 'si' },
+      { id: 'q3', text: '3. ¿Se siente a menudo desamparado(a) o impotente?', positiveOn: 'si' },
+      { id: 'q4', text: '4. ¿Prefiere quedarse en casa en vez de salir y hacer cosas nuevas?', positiveOn: 'si' },
+      { id: 'q5', text: '5. ¿Se siente bastante inútil tal como está ahora?', positiveOn: 'si' }
+    ];
+
+    const PFEFFER_QUESTIONS = [
+      '1. Manejar su propio dinero',
+      '2. Hacer compras solo(a) (ropa, casa, alimentos)',
+      '3. Calentar agua para café o té y apagar la cocina',
+      '4. Preparar una comida balanceada',
+      '5. Mantenerse al tanto de eventos actuales / comunidad',
+      '6. Prestar atención, entender y discutir TV/radio o artículo',
+      '7. Recordar citas, eventos familiares y medicamentos',
+      '8. Manejar sus propios medicamentos',
+      '9. Viajar fuera del barrio o tomar transporte público',
+      '10. Saludar a sus amistades adecuadamente',
+      '11. Quedarse solo(a) en casa sin problemas'
+    ];
+
+    const EVIDENCE_DB = [
+      {
+        title: 'Dinamometría de Prensión Manual (Handgrip)',
+        origin: 'chile',
+        badge: 'Validado en Chile (n = 5.250)',
+        cutoffs: 'Baja fuerza (≤ p25): Hombres ≤ 27 kg · Mujeres ≤ 15 kg. Percentiles específicos por edad (60 a ≥80 años) vía regresión cuantílica.',
+        metrics: 'Mortalidad todas las causas (seguimiento mediano 9,2 años, n=2.193): HR = 1,39 (IC 95%: 1,13–1,71). Asociación con AIVD (p=0,001) y TUG (p=0,0001).',
+        citation: 'Lera L, Albala C, Leyton B, Márquez C, Angel B, Saguez R, Sánchez H. Reference values of hand-grip dynamometry and the relationship between low strength and mortality in older Chileans. Clin Interv Aging. 2018;13:317–324.',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5826209/'
+      },
+      {
+        title: 'Ecuación Antropométrica de MMAE e IMMAE (Sarcopenia)',
+        origin: 'chile',
+        badge: 'Validado en Chile (INTA U. de Chile)',
+        cutoffs: 'IMMAE por ecuación: Hombres < 7,45 kg/m² · Mujeres < 5,88 kg/m². IMMAE por DXA: H < 7,19 · M < 5,77 kg/m².',
+        metrics: 'Validez vs. DXA: Sensibilidad 80% (H) y 77% (M); Especificidad 92% (H) y 89% (M). Desarrollada en cohorte ALEXANDROS (Santiago, Chile).',
+        citation: 'Lera L, Ángel B, Sánchez H, Picrin Y, Hormazabal MJ, Quiero A, Albala C. Estimación y validación de puntos de corte de índice de masa muscular esquelética para la identificación de sarcopenia en adultos mayores chilenos. Nutr Hosp. 2015;31(3):1187–1197. (Ecuación original: Nutr Hosp. 2014;29(3):611–617).',
+        url: 'https://scielo.isciii.es/scielo.php?script=sci_arttext&pid=S0212-16112015000300027'
+      },
+      {
+        title: 'Prevalencia y Algoritmo de Sarcopenia en Chile',
+        origin: 'chile',
+        badge: 'Validado en Chile (n = 1.006)',
+        cutoffs: 'Baja fuerza (≤27 H / ≤15 M) + Baja masa muscular (IMMAE chileno) + Baja velocidad de marcha (≤ 0,8 m/s en 3m/4m) → Sarcopenia severa.',
+        metrics: 'Prevalencia total en chilenos ≥60 años: 19,1% (39,6% en ≥80 años). Asociada a caídas (OR = 1,83; IC 95%: 1,07–3,15) y bajo peso (OR = 9,10).',
+        citation: 'Lera L, Albala C, Sánchez H, Angel B, Hormazabal MJ, Márquez C, Arroyo P. Prevalence of Sarcopenia in Community-Dwelling Chilean Elders According to an Adapted Version of the EWGSOP Criteria. J Frailty Aging. 2017;6(1):12–17.',
+        url: 'https://pubmed.ncbi.nlm.nih.gov/28244552/'
+      },
+      {
+        title: 'Minimental Abreviado (MMSE-EFAM) y Pfeffer (PFAQ)',
+        origin: 'chile',
+        badge: 'Validado en Chile (APS)',
+        cutoffs: 'MMSE-EFAM (19 pts): < 13 pts alterado (EMPAM-MINSAL). Pfeffer PFAQ (33 pts): ≥ 6 pts alterado.',
+        metrics: 'Quiroga et al. (2004): PFAQ S = 89,2%, E = 70,7%. Combinación MMSE + PFAQ: Sensibilidad 94,4% y Especificidad 83,3% para tamizaje de demencia en Chile.',
+        citation: 'Quiroga P, Albala C, Klaasen G. Validación de un test de tamizaje para el diagnóstico de demencia asociada a edad, en Chile. Rev Med Chile. 2004;132:467–478.',
+        url: 'https://repositorio.uchile.cl/handle/2250/123792'
+      },
+      {
+        title: 'Escala de Depresión Geriátrica Yesavage Abreviada (GDS-5)',
+        origin: 'chile',
+        badge: 'Validado en Chile (APS)',
+        cutoffs: 'Puntaje 0–5: ≥ 2 respuestas positivas sugiere sospecha de depresión (indica evaluación clínica / GDS-15).',
+        metrics: 'Alta efectividad como tamizaje rápido en atención ambulatoria geriátrica (S: 97%, E: 85% en desarrollo; validación preliminar chilena en Rev Med Chile).',
+        citation: 'Hoyl MT, Valenzuela E, Marín PP. Depresión en el adulto mayor: evaluación preliminar de la efectividad, como instrumento de tamizaje, de la versión de 5 ítems de la Escala de Depresión Geriátrica. Rev Med Chile. 2000;128(11):1199–1204.',
+        url: 'http://www.scielo.org.co/scielo.php?script=sci_arttext&pid=S1657-92672011000300008'
+      },
+      {
+        title: 'Timed Up and Go (TUG), Estación Unipodal e Índice de Barthel',
+        origin: 'chile',
+        badge: 'Normativa MINSAL EMPAM',
+        cutoffs: 'TUG 3m: ≤10 s normal, 11–20 s riesgo leve, >20 s alto riesgo. Estación unipodal: ≥5 s normal, ≤4 s alterado. Barthel: 100 indep., 60–95 leve, 40–55 mod., 20–35 sev., <20 total.',
+        metrics: 'TUG presenta sensibilidad y especificidad del 87% para riesgo de caídas. Estación unipodal con consistencia interna 0,989–0,996.',
+        citation: 'Ministerio de Salud de Chile (MINSAL). Manual de Aplicación del Examen de Medicina Preventiva del Adulto Mayor (EMPAM). Mancilla E, Valenzuela J, Escobar M. Rev Med Chile. 2015;143(1).',
+        url: 'http://www.reem.cl/descargas/reem_v3n1_a4.pdf'
+      },
+      {
+        title: 'IMC Adulto Mayor MINSAL Chile & MNA-SF',
+        origin: 'chile',
+        badge: 'Normativa MINSAL + Consenso MNA',
+        cutoffs: 'IMC Chile ≥65a: <23,0 Bajo peso · 23,0–27,9 Normal · 28,0–31,9 Sobrepeso · ≥32,0 Obesidad. MNA-SF: 12–14 Normal · 8–11 Riesgo · 0–7 Malnutrición.',
+        metrics: 'Perímetro de cintura (ENS Chile): ≥102 cm (H) / ≥88 cm (M). Circunferencia de pantorrilla <31 cm como marcador clínico de baja masa muscular.',
+        citation: 'MINSAL Chile — Orientación Técnica Atención Integral Personas Mayores en APS. Guigoz Y, Kaiser MJ et al. Validation of the Mini Nutritional Assessment Short-Form (MNA-SF). J Nutr Health Aging. 2009.',
+        url: 'https://www.mna-elderly.com/sites/default/files/2021-10/mna-mini-spanish.pdf'
+      },
+      {
+        title: 'Cuestionario SARC-F (Tamizaje de Sarcopenia)',
+        origin: 'internacional',
+        badge: 'Consenso EWGSOP2 aplicado en Chile',
+        cutoffs: 'Puntaje 0–10: ≥ 4 puntos indica sospecha clínica de sarcopenia y justifica medir dinamometría y masa muscular.',
+        metrics: 'Recomendado por EWGSOP2 como primer paso de detección de casos en atención primaria; alta especificidad (>90%) para sarcopenia confirmada.',
+        citation: 'Malmstrom TK, Morley JE. SARC-F: A simple questionnaire to rapidly diagnose sarcopenia. J Am Med Dir Assoc. 2013;14(8):531–532. Sepúlveda-Loyola W et al. Rev Chil Ter Ocup. 2020;20(2):259–267.',
+        url: 'https://revistas.uchile.cl/index.php/RTO/article/download/53583/64398'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & CLINICAL PRESETS
+    // =========================================================================
+    const PRESET_RIESGO = {
+      isDemo: true,
+      activeTab: 'resumen',
+      normSexView: 'M',
+      patient: { nombre: 'M. R. S. (Caso ejemplo)', edad: 74, sexo: 'M', escolaridad: 8, fecha: new Date().toISOString().slice(0, 10) },
+      handgrip: { r1: 13.8, r2: 14.4, r3: 14.0, l1: 12.6, l2: 13.1, l3: 12.8, dominante: 'derecha' },
+      antropo: { peso: 54.0, talla: 154, rodilla: 46.5, pantorrilla: 30.2, cadera: 95.0, cintura: 84.0 },
+      sarcf: { fuerza: 1, caminar: 1, silla: 1, escaleras: 1, caidas: 1 },
+      gait: { dist: 3, time: 4.1 },
+      func: { tug: 13.4, uniDer: 3.5, uniIzq: 4.0 },
+      barthel: { comer: 10, lavarse: 5, vestirse: 10, arreglarse: 5, deposiciones: 10, miccion: 10, wc: 10, traslado: 15, deambular: 15, escalones: 5 },
+      mnasf: { ingesta: 1, peso: 2, movilidad: 2, estres: 2, neuro: 2, imc_cp: 2 },
+      mmse: { orientacion: 4, memoria_inm: 3, atencion: 4, orden: 3, memoria_dif: 2, dibujo: 1 },
+      gds5: { q1: 'si', q2: 'si', q3: 'no', q4: 'si', q5: 'no' },
+      pfeffer: [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0]
+    };
+
+    const PRESET_ROBUSTO = {
+      isDemo: true,
+      activeTab: 'resumen',
+      normSexView: 'H',
+      patient: { nombre: 'J. C. P. (Caso robusto)', edad: 68, sexo: 'H', escolaridad: 12, fecha: new Date().toISOString().slice(0, 10) },
+      handgrip: { r1: 35.0, r2: 36.8, r3: 36.2, l1: 33.4, l2: 34.1, l3: 33.8, dominante: 'derecha' },
+      antropo: { peso: 74.5, talla: 170, rodilla: 52.0, pantorrilla: 36.5, cadera: 98.0, cintura: 94.0 },
+      sarcf: { fuerza: 0, caminar: 0, silla: 0, escaleras: 0, caidas: 0 },
+      gait: { dist: 3, time: 2.9 },
+      func: { tug: 8.2, uniDer: 12.0, uniIzq: 10.5 },
+      barthel: { comer: 10, lavarse: 5, vestirse: 10, arreglarse: 5, deposiciones: 10, miccion: 10, wc: 10, traslado: 15, deambular: 15, escalones: 10 },
+      mnasf: { ingesta: 2, peso: 3, movilidad: 2, estres: 2, neuro: 2, imc_cp: 3 },
+      mmse: { orientacion: 4, memoria_inm: 3, atencion: 5, orden: 3, memoria_dif: 3, dibujo: 1 },
+      gds5: { q1: 'si', q2: 'no', q3: 'no', q4: 'no', q5: 'no' },
+      pfeffer: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    const EMPTY_STATE = {
+      isDemo: false,
+      activeTab: 'resumen',
+      normSexView: 'M',
+      patient: { nombre: '', edad: 70, sexo: 'M', escolaridad: 8, fecha: new Date().toISOString().slice(0, 10) },
+      handgrip: { r1: '', r2: '', r3: '', l1: '', l2: '', l3: '', dominante: 'derecha' },
+      antropo: { peso: '', talla: '', rodilla: '', pantorrilla: '', cadera: '', cintura: '' },
+      sarcf: { fuerza: 0, caminar: 0, silla: 0, escaleras: 0, caidas: 0 },
+      gait: { dist: 3, time: '' },
+      func: { tug: '', uniDer: '', uniIzq: '' },
+      barthel: { comer: 10, lavarse: 5, vestirse: 10, arreglarse: 5, deposiciones: 10, miccion: 10, wc: 10, traslado: 15, deambular: 15, escalones: 10 },
+      mnasf: { ingesta: 2, peso: 3, movilidad: 2, estres: 2, neuro: 2, imc_cp: 3 },
+      mmse: { orientacion: 4, memoria_inm: 3, atencion: 5, orden: 3, memoria_dif: 3, dibujo: 1 },
+      gds5: { q1: 'si', q2: 'no', q3: 'no', q4: 'no', q5: 'no' },
+      pfeffer: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    let state = JSON.parse(JSON.stringify(PRESET_RIESGO));
+    let radarChart = null;
+    let handgripChart = null;
+
+    // =========================================================================
+    // 3. CLINICAL CALCULATION ENGINE
+    // =========================================================================
+    function num(v) {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function getAgeGroup(age) {
+      if (age < 65) return '60–64.9';
+      if (age < 70) return '65–69.9';
+      if (age < 75) return '70–74.9';
+      if (age < 80) return '75–79.9';
+      return '≥80';
+    }
+
+    function computeHandgrip() {
+      const trials = [state.handgrip.r1, state.handgrip.r2, state.handgrip.r3, state.handgrip.l1, state.handgrip.l2, state.handgrip.l3]
+        .map(num).filter(v => v !== null && v > 0);
+      const maxVal = trials.length ? Math.max(...trials) : null;
+      const rightTrials = [state.handgrip.r1, state.handgrip.r2, state.handgrip.r3].map(num).filter(v => v !== null && v > 0);
+      const leftTrials = [state.handgrip.l1, state.handgrip.l2, state.handgrip.l3].map(num).filter(v => v !== null && v > 0);
+      const maxR = rightTrials.length ? Math.max(...rightTrials) : null;
+      const maxL = leftTrials.length ? Math.max(...leftTrials) : null;
+
+      const sex = state.patient.sexo === 'H' ? 'H' : 'M';
+      const age = num(state.patient.edad) || 70;
+      const group = getAgeGroup(age);
+      const norms = HANDGRIP_NORMS_CHILE[sex];
+      const row = norms.data[group];
+      const globalCut = norms.globalCutoff;
+
+      if (maxVal === null) {
+        return { maxVal: null, maxR, maxL, group, row, globalCut, status: 'neutral', label: 'Sin medición', pctBand: '--', isLowGlobal: false, isLowAge: false, score100: 0 };
+      }
+
+      let pctBand = '> p95';
+      if (maxVal < row.p5) pctBand = '< p5';
+      else if (maxVal < row.p10) pctBand = 'p5–p10';
+      else if (maxVal <= row.p25) pctBand = 'p10–p25';
+      else if (maxVal < row.p50) pctBand = 'p25–p50';
+      else if (maxVal < row.p75) pctBand = 'p50–p75';
+      else if (maxVal < row.p90) pctBand = 'p75–p90';
+      else if (maxVal <= row.p95) pctBand = 'p90–p95';
+
+      const isLowGlobal = maxVal <= globalCut;
+      const isLowAge = maxVal <= row.p25;
+
+      let status = 'normal';
+      let label = 'Normal (> p25)';
+      if (isLowGlobal) {
+        status = 'alterado';
+        label = `Baja fuerza (≤ ${globalCut} kg)`;
+      } else if (isLowAge) {
+        status = 'riesgo';
+        label = `Bajo p25 etario (≤ ${row.p25} kg)`;
+      }
+
+      const score100 = Math.max(10, Math.min(100, Math.round((maxVal / row.p75) * 100)));
+      return { maxVal, maxR, maxL, group, row, globalCut, status, label, pctBand, isLowGlobal, isLowAge, score100 };
+    }
+
+    function computeSarcopenia(hg) {
+      const sarcfTotal = Object.values(state.sarcf).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+      const sarcfRisk = sarcfTotal >= 4;
+
+      const peso = num(state.antropo.peso);
+      const tallaCm = num(state.antropo.talla);
+      const rodilla = num(state.antropo.rodilla);
+      const pantorrilla = num(state.antropo.pantorrilla);
+      const cadera = num(state.antropo.cadera);
+      const edad = num(state.patient.edad);
+      const sexH = state.patient.sexo === 'H' ? 1 : 0;
+
+      let mmae = null;
+      let immae = null;
+      if (peso && tallaCm && tallaCm > 0 && rodilla && pantorrilla && cadera && edad && hg.maxVal !== null) {
+        mmae = 0.107 * peso + 0.251 * rodilla + 0.197 * pantorrilla + 0.047 * hg.maxVal - 0.034 * cadera + 3.417 * sexH - 0.020 * edad - 7.646;
+        const tallaM = tallaCm / 100;
+        immae = mmae / (tallaM * tallaM);
+      }
+
+      const immaeCutEq = sexH ? 7.45 : 5.88;
+      const immaeCutDxa = sexH ? 7.19 : 5.77;
+      const lowImmae = immae !== null ? immae < immaeCutEq : null;
+      const lowCalf = pantorrilla !== null ? pantorrilla < 31 : null;
+
+      const dist = num(state.gait.dist) || 3;
+      const gTime = num(state.gait.time);
+      const gaitSpeed = (gTime && gTime > 0) ? dist / gTime : null;
+      const lowGait = gaitSpeed !== null ? gaitSpeed <= 0.8 : null;
+
+      const tugVal = num(state.func.tug);
+      const lowPerf = (lowGait === true) || (tugVal !== null && tugVal > 20);
+
+      let stage = 'Sin datos suficientes';
+      let stageStatus = 'neutral';
+      if (hg.maxVal !== null) {
+        if (!hg.isLowGlobal) {
+          stage = sarcfRisk ? 'Sin sarcopenia (SARC-F ≥ 4)' : 'Sin sarcopenia';
+          stageStatus = sarcfRisk ? 'riesgo' : 'normal';
+        } else {
+          const lowMass = lowImmae === true || (lowImmae === null && lowCalf === true);
+          if (!lowMass && lowImmae === false) {
+            stage = 'Sarcopenia probable';
+            stageStatus = 'riesgo';
+          } else if (lowMass && lowPerf) {
+            stage = 'Sarcopenia severa';
+            stageStatus = 'alterado';
+          } else if (lowMass) {
+            stage = 'Sarcopenia confirmada';
+            stageStatus = 'alterado';
+          } else {
+            stage = 'Sarcopenia probable';
+            stageStatus = 'riesgo';
+          }
+        }
+      }
+
+      const score100 = stageStatus === 'normal' ? 95 : stageStatus === 'riesgo' ? 55 : stageStatus === 'alterado' ? 25 : 0;
+      return { sarcfTotal, sarcfRisk, mmae, immae, immaeCutEq, immaeCutDxa, lowImmae, lowCalf, gaitSpeed, lowGait, lowPerf, stage, stageStatus, score100 };
+    }
+
+    function computeFuncionalidad() {
+      const tug = num(state.func.tug);
+      let tugStatus = 'neutral', tugLabel = 'Sin registro';
+      if (tug !== null) {
+        if (tug <= 10) { tugStatus = 'normal'; tugLabel = `${tug.toFixed(1)} s · Normal`; }
+        else if (tug <= 20) { tugStatus = 'riesgo'; tugLabel = `${tug.toFixed(1)} s · Riesgo leve`; }
+        else { tugStatus = 'alterado'; tugLabel = `${tug.toFixed(1)} s · Alto riesgo`; }
+      }
+
+      const uDer = num(state.func.uniDer);
+      const uIzq = num(state.func.uniIzq);
+      let uniStatus = 'neutral', uniLabel = 'Sin registro';
+      if (uDer !== null || uIzq !== null) {
+        const minU = Math.min(uDer !== null ? uDer : 99, uIzq !== null ? uIzq : 99);
+        if (minU >= 5) { uniStatus = 'normal'; uniLabel = 'Normal (≥ 5 s)'; }
+        else { uniStatus = 'alterado'; uniLabel = `Alterado (${minU.toFixed(1)} s)`; }
+      }
+
+      const barthelTotal = Object.values(state.barthel).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+      let bStatus = 'normal', bLabel = 'Independiente (100)';
+      if (barthelTotal < 20) { bStatus = 'alterado'; bLabel = `Dependencia total (${barthelTotal})`; }
+      else if (barthelTotal <= 35) { bStatus = 'alterado'; bLabel = `Dependencia severa (${barthelTotal})`; }
+      else if (barthelTotal <= 55) { bStatus = 'alterado'; bLabel = `Dependencia moderada (${barthelTotal})`; }
+      else if (barthelTotal < 100) { bStatus = 'riesgo'; bLabel = `Dependencia leve (${barthelTotal})`; }
+
+      let overallStatus = 'normal';
+      if (tugStatus === 'alterado' || bStatus === 'alterado') overallStatus = 'alterado';
+      else if (tugStatus === 'riesgo' || uniStatus === 'alterado' || bStatus === 'riesgo') overallStatus = 'riesgo';
+
+      let score100 = barthelTotal;
+      if (tugStatus === 'alterado') score100 = Math.min(score100, 35);
+      else if (tugStatus === 'riesgo') score100 = Math.min(score100, 68);
+      if (uniStatus === 'alterado') score100 = Math.min(score100, 65);
+
+      return { tug, tugStatus, tugLabel, uDer, uIzq, uniStatus, uniLabel, barthelTotal, bStatus, bLabel, overallStatus, score100 };
+    }
+
+    function computeNutricion() {
+      const peso = num(state.antropo.peso);
+      const tallaCm = num(state.antropo.talla);
+      const cintura = num(state.antropo.cintura);
+      const pantorrilla = num(state.antropo.pantorrilla);
+      const sexH = state.patient.sexo === 'H';
+
+      let imc = null, imcLabel = 'Sin datos', imcStatus = 'neutral';
+      if (peso && tallaCm && tallaCm > 0) {
+        const tm = tallaCm / 100;
+        imc = peso / (tm * tm);
+        if (imc < 23.0) { imcLabel = 'Bajo peso (< 23,0)'; imcStatus = 'alterado'; }
+        else if (imc < 28.0) { imcLabel = 'Normal (23,0–27,9)'; imcStatus = 'normal'; }
+        else if (imc < 32.0) { imcLabel = 'Sobrepeso (28,0–31,9)'; imcStatus = 'riesgo'; }
+        else { imcLabel = 'Obesidad (≥ 32,0)'; imcStatus = 'alterado'; }
+      }
+
+      const waistCut = sexH ? 102 : 88;
+      const waistRisk = cintura !== null ? cintura >= waistCut : null;
+
+      const mnaTotal = Object.values(state.mnasf).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+      let mnaStatus = 'normal', mnaLabel = `${mnaTotal}/14 · Normal`;
+      if (mnaTotal <= 7) { mnaStatus = 'alterado'; mnaLabel = `${mnaTotal}/14 · Malnutrición`; }
+      else if (mnaTotal <= 11) { mnaStatus = 'riesgo'; mnaLabel = `${mnaTotal}/14 · Riesgo`; }
+
+      let overallStatus = mnaStatus;
+      if (imcStatus === 'alterado' && overallStatus === 'normal') overallStatus = 'riesgo';
+
+      const score100 = Math.round((mnaTotal / 14) * 100);
+      return { imc, imcLabel, imcStatus, cintura, waistCut, waistRisk, pantorrilla, mnaTotal, mnaStatus, mnaLabel, overallStatus, score100 };
+    }
+
+    function computeCognicion() {
+      const mmseTotal = Object.values(state.mmse).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+      let mmseStatus = 'normal', mmseLabel = `${mmseTotal}/19 · Normal`;
+      if (mmseTotal < 13) { mmseStatus = 'alterado'; mmseLabel = `${mmseTotal}/19 · Alterado (< 13)`; }
+      else if (mmseTotal === 13) { mmseStatus = 'riesgo'; mmseLabel = `${mmseTotal}/19 · Límite (13)`; }
+
+      const pfefferTotal = state.pfeffer.reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+      const pfefferStatus = pfefferTotal >= 6 ? 'alterado' : 'normal';
+      const pfefferLabel = pfefferTotal >= 6 ? `${pfefferTotal}/33 · Alterado (≥ 6)` : `${pfefferTotal}/33 · Normal`;
+
+      let gdsTotal = 0;
+      GDS5_QUESTIONS.forEach(q => {
+        if (state.gds5[q.id] === q.positiveOn) gdsTotal += 1;
+      });
+      const gdsStatus = gdsTotal >= 2 ? 'alterado' : 'normal';
+      const gdsLabel = gdsTotal >= 2 ? `${gdsTotal}/5 · Sospecha (≥ 2)` : `${gdsTotal}/5 · Sin sospecha`;
+
+      const cogStatus = (mmseStatus === 'alterado' || pfefferStatus === 'alterado') ? 'alterado' : mmseStatus;
+      const cogScore100 = Math.round((mmseTotal / 19) * 100);
+      const moodScore100 = Math.round(((5 - gdsTotal) / 5) * 100);
+
+      return { mmseTotal, mmseStatus, mmseLabel, pfefferTotal, pfefferStatus, pfefferLabel, gdsTotal, gdsStatus, gdsLabel, cogStatus, cogScore100, moodScore100 };
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING FUNCTIONS
+    // =========================================================================
+    function badgeClass(status) {
+      if (status === 'normal') return 'badge-normal';
+      if (status === 'riesgo') return 'badge-riesgo';
+      if (status === 'alterado') return 'badge-alterado';
+      return 'badge-neutral';
+    }
+
+    function setTag(el, status, text) {
+      if (!el) return;
+      el.className = `tag ${badgeClass(status)}`;
+      el.innerHTML = `<span class="tag-dot"></span>${text}`;
+    }
+
+    function renderStaticForms() {
+      document.getElementById('sarcf-items').innerHTML = SARCF_QUESTIONS.map(q => `
+        <div class="py-3 first:pt-0 last:pb-0">
+          <p class="text-xs font-semibold text-slate-800 mb-2">${q.label}</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${q.opts.map((opt, idx) => `
+              <button type="button" data-sarcf="${q.id}" data-val="${idx}" class="sarcf-btn py-1.5 px-2 rounded-lg text-[11px] font-medium border transition text-center">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('barthel-items').innerHTML = BARTHEL_QUESTIONS.map(q => `
+        <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100">
+          <label for="barthel-${q.id}" class="text-xs font-medium text-slate-800">${q.label}</label>
+          <select id="barthel-${q.id}" data-barthel="${q.id}" class="field-input w-48 text-xs">
+            ${q.opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      document.getElementById('mnasf-items').innerHTML = MNASF_QUESTIONS.map(q => `
+        <div class="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <label for="mna-${q.id}" class="text-xs font-medium text-slate-800 sm:w-1/2">${q.label}</label>
+          <select id="mna-${q.id}" data-mna="${q.id}" class="field-input text-xs sm:w-1/2">
+            ${q.opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      document.getElementById('mmse-items').innerHTML = MMSE_EFAM_QUESTIONS.map(q => `
+        <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-800">${q.label}</p>
+            <p class="text-[11px] text-slate-500">${q.desc}</p>
+          </div>
+          <select id="mmse-${q.id}" data-mmse="${q.id}" class="field-input w-20 shrink-0 text-xs font-bold text-center tabular">
+            ${Array.from({ length: q.max + 1 }, (_, i) => `<option value="${i}">${i} / ${q.max}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      document.getElementById('gds-items').innerHTML = GDS5_QUESTIONS.map(q => `
+        <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+          <p class="text-xs text-slate-800">${q.text}</p>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 shrink-0">
+            <button type="button" data-gds="${q.id}" data-val="si" class="gds-btn px-3 py-1 rounded-md text-xs font-semibold transition">Sí</button>
+            <button type="button" data-gds="${q.id}" data-val="no" class="gds-btn px-3 py-1 rounded-md text-xs font-semibold transition">No</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('pfeffer-items').innerHTML = PFEFFER_QUESTIONS.map((label, idx) => `
+        <div class="py-2 border-b border-slate-100 flex flex-col gap-1">
+          <label for="pf-${idx}" class="text-xs font-medium text-slate-800">${label}</label>
+          <select id="pf-${idx}" data-pfeffer="${idx}" class="field-input text-xs">
+            <option value="0">0 — Normal / Nunca lo hizo pero podría hacerlo</option>
+            <option value="1">1 — Con dificultad, pero se maneja solo(a)</option>
+            <option value="2">2 — Necesita ayuda</option>
+            <option value="3">3 — Dependiente / Incapaz</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('pt-nombre').value = state.patient.nombre;
+      document.getElementById('pt-edad').value = state.patient.edad;
+      document.getElementById('pt-sexo').value = state.patient.sexo;
+      document.getElementById('pt-escolaridad').value = state.patient.escolaridad;
+      document.getElementById('pt-fecha').value = state.patient.fecha;
+
+      document.getElementById('demo-banner').textContent = state.isDemo
+        ? 'Caso demostrativo editable'
+        : 'Evaluación activa';
+
+      ['r1', 'r2', 'r3', 'l1', 'l2', 'l3'].forEach(k => {
+        document.getElementById('hg-' + k).value = state.handgrip[k];
+      });
+      document.getElementById('hg-dominante').value = state.handgrip.dominante;
+
+      document.getElementById('ant-peso').value = state.antropo.peso;
+      document.getElementById('ant-talla').value = state.antropo.talla;
+      document.getElementById('ant-rodilla').value = state.antropo.rodilla;
+      document.getElementById('ant-pantorrilla').value = state.antropo.pantorrilla;
+      document.getElementById('ant-cadera').value = state.antropo.cadera;
+
+      document.getElementById('nut-peso').value = state.antropo.peso;
+      document.getElementById('nut-talla').value = state.antropo.talla;
+      document.getElementById('nut-cintura').value = state.antropo.cintura;
+      document.getElementById('nut-pantorrilla').value = state.antropo.pantorrilla;
+
+      document.getElementById('gait-dist').value = state.gait.dist;
+      document.getElementById('gait-time').value = state.gait.time;
+
+      document.getElementById('func-tug').value = state.func.tug;
+      document.getElementById('func-uni-der').value = state.func.uniDer;
+      document.getElementById('func-uni-izq').value = state.func.uniIzq;
+
+      BARTHEL_QUESTIONS.forEach(q => {
+        document.getElementById('barthel-' + q.id).value = state.barthel[q.id];
+      });
+      MNASF_QUESTIONS.forEach(q => {
+        document.getElementById('mna-' + q.id).value = state.mnasf[q.id];
+      });
+      MMSE_EFAM_QUESTIONS.forEach(q => {
+        document.getElementById('mmse-' + q.id).value = state.mmse[q.id];
+      });
+      state.pfeffer.forEach((v, idx) => {
+        document.getElementById('pf-' + idx).value = v;
+      });
+    }
+
+    function renderAll() {
+      const hg = computeHandgrip();
+      const sarc = computeSarcopenia(hg);
+      const func = computeFuncionalidad();
+      const nut = computeNutricion();
+      const cog = computeCognicion();
+
+      // Update Hero Banner & Global Ring
+      const scores = [hg.score100, sarc.score100, func.score100, nut.score100, cog.cogScore100, cog.moodScore100];
+      const validScores = scores.filter(s => s > 0);
+      const globalScore = validScores.length ? Math.round(validScores.reduce((a, b) => a + b, 0) / validScores.length) : 0;
+      const circumference = 163.36;
+      const offset = circumference - (globalScore / 100) * circumference;
+      const ringEl = document.getElementById('vgi-score-ring');
+      ringEl.setAttribute('stroke-dashoffset', offset.toFixed(1));
+      ringEl.setAttribute('stroke', globalScore >= 80 ? '#34d399' : globalScore >= 55 ? '#fbbf24' : '#fb7185');
+      document.getElementById('vgi-global-score').textContent = globalScore;
+      document.getElementById('vgi-global-label').textContent = globalScore >= 80 ? 'Perfil Robusto' : globalScore >= 55 ? 'Vulnerabilidad Leve' : 'Alta Fragilidad';
+
+      const pName = state.patient.nombre ? state.patient.nombre : 'Paciente sin identificar';
+      const pSex = state.patient.sexo === 'H' ? 'Hombre' : 'Mujer';
+      document.getElementById('hero-patient-title').textContent = `${pName} · ${state.patient.edad || '--'} años (${pSex})`;
+
+      const alerts = [];
+      if (hg.isLowGlobal) alerts.push(`Dinamometría ≤ p25 (${hg.maxVal.toFixed(1)} kg)`);
+      if (sarc.stageStatus === 'alterado') alerts.push(sarc.stage);
+      if (func.overallStatus !== 'normal') alerts.push(`Riesgo de caídas (TUG ${func.tug ? func.tug.toFixed(1) + 's' : '--'})`);
+      if (nut.overallStatus !== 'normal') alerts.push(`Nutrición: ${nut.mnaLabel.split('·')[1]?.trim() || nut.imcLabel}`);
+      if (cog.gdsStatus === 'alterado') alerts.push(`GDS-5 alterado (${cog.gdsTotal}/5)`);
+      if (cog.cogStatus === 'alterado') alerts.push(`Alerta cognitiva`);
+
+      const alertsEl = document.getElementById('hero-alerts');
+      if (alerts.length === 0) {
+        alertsEl.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Sin alertas críticas en los dominios evaluados</span>`;
+      } else {
+        alertsEl.innerHTML = alerts.slice(0, 4).map(a => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-rose-500/20 text-rose-100 border border-rose-400/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>${a}
+          </span>
+        `).join('');
+      }
+
+      // SARC-F buttons
+      document.querySelectorAll('.sarcf-btn').forEach(btn => {
+        const key = btn.dataset.sarcf;
+        const val = parseInt(btn.dataset.val, 10);
+        const active = state.sarcf[key] === val;
+        btn.className = `sarcf-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition text-center ${
+          active ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+        }`;
+      });
+      setTag(document.getElementById('sarcf-badge'), sarc.sarcfRisk ? 'alterado' : 'normal', `${sarc.sarcfTotal}/10 · ${sarc.sarcfRisk ? 'Riesgo (≥4)' : 'Sin riesgo'}`);
+
+      // GDS-5 buttons
+      document.querySelectorAll('.gds-btn').forEach(btn => {
+        const key = btn.dataset.gds;
+        const val = btn.dataset.val;
+        const active = state.gds5[key] === val;
+        btn.className = `gds-btn px-3 py-1 rounded-md text-xs font-semibold transition ${
+          active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/70'
+        }`;
+      });
+
+      // Handgrip Result Box
+      document.getElementById('ant-hg-sync').textContent = hg.maxVal !== null ? `${hg.maxVal.toFixed(1)} kg` : 'Sin medición';
+      const hgBox = document.getElementById('hg-result-box');
+      if (hg.maxVal === null) {
+        hgBox.innerHTML = `<p class="text-xs text-slate-500">Ingrese al menos un intento para calcular el percentil chileno.</p>`;
+      } else {
+        hgBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Fuerza Máxima</p>
+              <p class="text-2xl font-bold text-slate-900 tabular">${hg.maxVal.toFixed(1)} <span class="text-xs font-normal text-slate-500">kg</span></p>
+            </div>
+            <span class="tag ${badgeClass(hg.status)}"><span class="tag-dot"></span>${hg.label}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-200 text-xs tabular">
+            <div><span class="text-slate-500 block text-[10px] uppercase">Tramo</span><strong>${hg.group} a</strong></div>
+            <div><span class="text-slate-500 block text-[10px] uppercase">Percentil</span><strong>${hg.pctBand}</strong></div>
+            <div><span class="text-slate-500 block text-[10px] uppercase">p25 / p50</span><strong>${hg.row.p25} / ${hg.row.p50}</strong></div>
+          </div>
+          ${hg.isLowGlobal ? `<p class="text-[11px] text-rose-900 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">Fuerza ≤ p25 chileno (${hg.globalCut} kg): riesgo aumentado de sarcopenia, limitación AIVD y mortalidad (HR 1,39).</p>` : ''}
+        `;
+      }
+      setTag(document.getElementById('hg-percentile-pill'), hg.status, hg.maxVal !== null ? `${hg.maxVal.toFixed(1)} kg · ${hg.pctBand}` : 'Sin datos');
+
+      // IMMAE Result Box
+      document.getElementById('immae-result-box').innerHTML = `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">MMAE Estimada</p>
+          <p class="text-lg font-bold text-slate-900 mt-0.5 tabular">${sarc.mmae !== null ? sarc.mmae.toFixed(2) + ' kg' : '--'}</p>
+          <p class="text-[11px] text-slate-500">Ecuación Lera (2014)</p>
+        </div>
+        <div class="p-3 rounded-xl border ${sarc.lowImmae === true ? 'border-rose-200 bg-rose-50/70' : sarc.lowImmae === false ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-slate-50'}">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">IMMAE (kg/m²)</p>
+          <p class="text-lg font-bold ${sarc.lowImmae === true ? 'text-rose-800' : 'text-slate-900'} mt-0.5 tabular">${sarc.immae !== null ? sarc.immae.toFixed(2) : '--'}</p>
+          <p class="text-[11px] text-slate-600 tabular">Corte Chile &lt; ${sarc.immaeCutEq}</p>
+        </div>
+        <div class="p-3 rounded-xl border ${sarc.lowCalf === true ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-slate-50'}">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pantorrilla</p>
+          <p class="text-lg font-bold text-slate-900 mt-0.5 tabular">${state.antropo.pantorrilla !== '' ? parseFloat(state.antropo.pantorrilla).toFixed(1) + ' cm' : '--'}</p>
+          <p class="text-[11px] ${sarc.lowCalf === true ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${sarc.lowCalf === null ? 'Corte < 31 cm' : sarc.lowCalf ? 'Baja (< 31 cm)' : 'Normal (≥ 31 cm)'}</p>
+        </div>
+      `;
+
+      setTag(document.getElementById('gait-badge'), sarc.gaitSpeed === null ? 'neutral' : sarc.lowGait ? 'alterado' : 'normal',
+        sarc.gaitSpeed === null ? 'Sin medición' : `${sarc.gaitSpeed.toFixed(2)} m/s · ${sarc.lowGait ? 'Lenta' : 'Normal'}`);
+      setTag(document.getElementById('tug-badge'), func.tugStatus, func.tugLabel);
+      setTag(document.getElementById('unipodal-badge'), func.uniStatus, func.uniLabel);
+      setTag(document.getElementById('barthel-badge'), func.bStatus, func.bLabel);
+      setTag(document.getElementById('mnasf-badge'), nut.mnaStatus, nut.mnaLabel);
+      setTag(document.getElementById('mmse-badge'), cog.mmseStatus, cog.mmseLabel);
+      setTag(document.getElementById('pfeffer-badge'), cog.pfefferStatus, cog.pfefferLabel);
+      setTag(document.getElementById('gds-badge'), cog.gdsStatus, cog.gdsLabel);
+
+      // Nutrición IMC Box
+      const imcBox = document.getElementById('imc-result-box');
+      if (nut.imc === null) {
+        imcBox.innerHTML = `<p class="text-xs text-slate-500">Ingrese peso y talla para calcular IMC MINSAL.</p>`;
+      } else {
+        imcBox.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">IMC Adulto Mayor</p>
+              <p class="text-2xl font-bold text-slate-900 tabular">${nut.imc.toFixed(1)} <span class="text-xs font-normal text-slate-500">kg/m²</span></p>
+            </div>
+            <span class="tag ${badgeClass(nut.imcStatus)}"><span class="tag-dot"></span>${nut.imcLabel}</span>
+          </div>
+          <div class="pt-2 border-t border-slate-200 text-xs flex justify-between tabular">
+            <span class="text-slate-600">Cintura: <strong class="text-slate-900">${nut.cintura !== null ? nut.cintura.toFixed(1) + ' cm' : '--'}</strong></span>
+            <span class="${nut.waistRisk ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}">${nut.waistRisk === null ? '' : nut.waistRisk ? `Riesgo (≥${nut.waistCut} cm)` : `Normal (<${nut.waistCut} cm)`}</span>
+          </div>
+        `;
+      }
+
+      renderSummaryKPIs(hg, sarc, func, nut, cog);
+      renderSarcopeniaAlgorithm(hg, sarc);
+      renderClinicalReport(hg, sarc, func, nut, cog);
+      renderHandgripNormTable();
+      updateCharts(hg, sarc, func, nut, cog);
+    }
+
+    function renderSummaryKPIs(hg, sarc, func, nut, cog) {
+      const kpis = [
+        {
+          tab: 'handgrip', icon: 'gauge', title: 'Dinamometría',
+          value: hg.maxVal !== null ? `${hg.maxVal.toFixed(1)} kg` : '—',
+          sub: hg.maxVal !== null ? `Percentil ${hg.pctBand} (${hg.group} a)` : 'Corte Chile: ≤27 H / ≤15 M',
+          badge: hg.label, status: hg.status, score: hg.score100
+        },
+        {
+          tab: 'sarcopenia', icon: 'activity', title: 'Sarcopenia e IMMAE',
+          value: sarc.immae !== null ? `${sarc.immae.toFixed(2)} kg/m²` : `SARC-F ${sarc.sarcfTotal}/10`,
+          sub: sarc.gaitSpeed !== null ? `Marcha ${sarc.gaitSpeed.toFixed(2)} m/s · SARC-F ${sarc.sarcfTotal}/10` : `SARC-F ${sarc.sarcfTotal}/10`,
+          badge: sarc.stage, status: sarc.stageStatus, score: sarc.score100
+        },
+        {
+          tab: 'funcionalidad', icon: 'move-horizontal', title: 'Funcionalidad y Caídas',
+          value: `Barthel ${func.barthelTotal}/100`,
+          sub: `TUG ${func.tug !== null ? func.tug.toFixed(1) + ' s' : '—'} · Unipodal: ${func.uniLabel}`,
+          badge: func.overallStatus === 'normal' ? 'Sin riesgo' : func.overallStatus === 'riesgo' ? 'Riesgo leve' : 'Alto riesgo',
+          status: func.overallStatus, score: func.score100
+        },
+        {
+          tab: 'nutricion', icon: 'scale', title: 'Estado Nutricional',
+          value: nut.imc !== null ? `IMC ${nut.imc.toFixed(1)}` : `MNA-SF ${nut.mnaTotal}/14`,
+          sub: `${nut.imcLabel} · MNA-SF ${nut.mnaTotal}/14`,
+          badge: nut.mnaLabel, status: nut.overallStatus, score: nut.score100
+        },
+        {
+          tab: 'cognicion', icon: 'brain', title: 'Esfera Cognitiva',
+          value: `MMSE ${cog.mmseTotal}/19`,
+          sub: `Pfeffer PFAQ: ${cog.pfefferTotal}/33`,
+          badge: cog.cogStatus === 'normal' ? 'Normal' : cog.cogStatus === 'riesgo' ? 'Límite (13)' : 'Sospecha deterioro',
+          status: cog.cogStatus, score: cog.cogScore100
+        },
+        {
+          tab: 'cognicion', icon: 'heart-pulse', title: 'Esfera Afectiva (GDS-5)',
+          value: `${cog.gdsTotal} / 5 pts`,
+          sub: 'Validación Chile (Hoyl et al., 2000)',
+          badge: cog.gdsTotal >= 2 ? 'Sospecha depresión' : 'Sin sospecha',
+          status: cog.gdsStatus, score: cog.moodScore100
+        }
+      ];
+
+      const barColor = (st) => st === 'normal' ? 'bg-emerald-500' : st === 'riesgo' ? 'bg-amber-500' : st === 'alterado' ? 'bg-rose-500' : 'bg-slate-300';
+
+      document.getElementById('summary-kpis').innerHTML = kpis.map(k => `
+        <button type="button" data-jump-tab="${k.tab}" class="kpi-card p-4 text-left flex flex-col justify-between gap-2.5 group">
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="${k.icon}" class="w-3.5 h-3.5 text-blue-600"></i>${k.title}
+            </span>
+            <span class="tag ${badgeClass(k.status)}"><span class="tag-dot"></span>${k.badge}</span>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-slate-900 group-hover:text-blue-700 transition tabular">${k.value}</p>
+            <p class="text-xs text-slate-500 mt-0.5 truncate tabular">${k.sub}</p>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-full rounded-full ${barColor(k.status)} transition-all duration-300" style="width: ${Math.max(6, k.score)}%"></div>
+          </div>
+        </button>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSarcopeniaAlgorithm(hg, sarc) {
+      setTag(document.getElementById('algo-final-badge'), sarc.stageStatus, sarc.stage);
+
+      const steps = [
+        {
+          n: '1', title: 'Tamizaje (SARC-F ≥ 4)',
+          val: `${sarc.sarcfTotal} / 10 pts`,
+          st: sarc.sarcfRisk ? 'riesgo' : 'normal',
+          lbl: sarc.sarcfRisk ? 'Positivo' : 'Negativo'
+        },
+        {
+          n: '2', title: `Fuerza (Handgrip Chile ≤ ${hg.globalCut} kg)`,
+          val: hg.maxVal !== null ? `${hg.maxVal.toFixed(1)} kg (${hg.pctBand})` : 'Sin medición',
+          st: hg.maxVal === null ? 'neutral' : hg.isLowGlobal ? 'alterado' : 'normal',
+          lbl: hg.maxVal === null ? 'Pendiente' : hg.isLowGlobal ? 'Baja' : 'Normal'
+        },
+        {
+          n: '3', title: `Masa Muscular (IMMAE < ${sarc.immaeCutEq} kg/m²)`,
+          val: sarc.immae !== null ? `${sarc.immae.toFixed(2)} kg/m²` : 'Falta antropometría',
+          st: sarc.lowImmae === null ? 'neutral' : sarc.lowImmae ? 'alterado' : 'normal',
+          lbl: sarc.lowImmae === null ? 'Pendiente' : sarc.lowImmae ? 'Baja' : 'Conservada'
+        },
+        {
+          n: '4', title: 'Rendimiento (Marcha ≤ 0,8 m/s · TUG > 20 s)',
+          val: sarc.gaitSpeed !== null ? `${sarc.gaitSpeed.toFixed(2)} m/s` : 'Sin medición',
+          st: sarc.gaitSpeed === null && !state.func.tug ? 'neutral' : sarc.lowPerf ? 'alterado' : 'normal',
+          lbl: sarc.gaitSpeed === null && !state.func.tug ? 'Pendiente' : sarc.lowPerf ? 'Bajo' : 'Conservado'
+        }
+      ];
+
+      document.getElementById('sarcopenia-steps-summary').innerHTML = steps.map(s => `
+        <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 rounded-md bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular">${s.n}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-800 truncate">${s.title}</p>
+              <p class="text-[11px] text-slate-500 tabular">${s.val}</p>
+            </div>
+          </div>
+          <span class="tag ${badgeClass(s.st)}"><span class="tag-dot"></span>${s.lbl}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderHandgripNormTable() {
+      const sex = state.normSexView;
+      const norms = HANDGRIP_NORMS_CHILE[sex];
+      const patientAgeGroup = getAgeGroup(num(state.patient.edad) || 70);
+      const isPatientSex = state.patient.sexo === sex;
+
+      const btnM = document.getElementById('btn-norm-m');
+      const btnH = document.getElementById('btn-norm-h');
+      btnM.className = `px-3 py-1 text-xs font-semibold rounded-md transition ${sex === 'M' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/70'}`;
+      btnH.className = `px-3 py-1 text-xs font-semibold rounded-md transition ${sex === 'H' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/70'}`;
+
+      const rows = [...norms.groups, 'Total'];
+      document.getElementById('handgrip-norm-table').innerHTML = `
+        <thead>
+          <tr class="bg-slate-50 text-slate-600 border-y border-slate-200">
+            <th class="py-2.5 px-3 font-semibold">Grupo Etario</th>
+            <th class="py-2.5 px-2 font-semibold text-right">n</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p5</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p10</th>
+            <th class="py-2.5 px-2 font-semibold text-right text-rose-700 bg-rose-50/80">p25 (Corte)</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p50</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p75</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p90</th>
+            <th class="py-2.5 px-2 font-semibold text-right">p95</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          ${rows.map(g => {
+            const d = norms.data[g];
+            const highlight = isPatientSex && g === patientAgeGroup;
+            return `
+              <tr class="${highlight ? 'bg-blue-50/80 font-semibold text-slate-900' : g === 'Total' ? 'bg-slate-50 font-semibold' : 'hover:bg-slate-50/70'}">
+                <td class="py-2 px-3">${g === 'Total' ? 'Total Chile (≥60 a)' : g + ' años'} ${highlight ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold">Paciente</span>' : ''}</td>
+                <td class="py-2 px-2 text-right text-slate-500">${d.n.toLocaleString('es-CL')}</td>
+                <td class="py-2 px-2 text-right">${d.p5.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right">${d.p10.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right font-bold text-rose-700 bg-rose-50/50">${d.p25.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right">${d.p50.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right">${d.p75.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right">${d.p90.toFixed(1)}</td>
+                <td class="py-2 px-2 text-right">${d.p95.toFixed(1)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      `;
+    }
+
+    function renderClinicalReport(hg, sarc, func, nut, cog) {
+      const p = state.patient;
+      const sexoTxt = p.sexo === 'H' ? 'Hombre' : 'Mujer';
+      const lines = [
+        `VALORACIÓN GERIÁTRICA INTEGRAL (VGI·CL)`,
+        `Fecha: ${p.fecha || '--'} | Paciente: ${p.nombre || 'No especificado'} | Edad: ${p.edad || '--'} años | Sexo: ${sexoTxt} | Escolaridad: ${p.escolaridad || '--'} años`,
+        ``,
+        `1. FUERZA MUSCULAR (DINAMOMETRÍA HANDGRIP — LERA ET AL., 2018):`,
+        `   - Fuerza máxima: ${hg.maxVal !== null ? hg.maxVal.toFixed(1) + ' kg' : 'No evaluada'} (Der máx: ${hg.maxR !== null ? hg.maxR.toFixed(1) + ' kg' : '--'} | Izq máx: ${hg.maxL !== null ? hg.maxL.toFixed(1) + ' kg' : '--'})`,
+        `   - Clasificación Chile: ${hg.label} | Percentil para edad (${hg.group}a): ${hg.pctBand} (p25=${hg.row.p25} kg, p50=${hg.row.p50} kg).`,
+        ``,
+        `2. SARCOPENIA Y MASA MUSCULAR (EWGSOP2 / LERA ET AL., 2014–2017):`,
+        `   - SARC-F: ${sarc.sarcfTotal}/10 pts (${sarc.sarcfRisk ? 'Riesgo ≥4' : 'Sin riesgo <4'})`,
+        `   - MMAE estimada (ecuación Chile): ${sarc.mmae !== null ? sarc.mmae.toFixed(2) + ' kg' : '--'} | IMMAE: ${sarc.immae !== null ? sarc.immae.toFixed(2) + ' kg/m²' : '--'} (Corte Chile < ${sarc.immaeCutEq} kg/m²)`,
+        `   - Velocidad de marcha (${state.gait.dist} m): ${sarc.gaitSpeed !== null ? sarc.gaitSpeed.toFixed(2) + ' m/s' : '--'} (Corte ≤ 0,8 m/s)`,
+        `   - Diagnóstico algorítmico: ${sarc.stage}.`,
+        ``,
+        `3. FUNCIONALIDAD Y RIESGO DE CAÍDAS (EMPAM-MINSAL):`,
+        `   - Índice de Barthel (ABVD): ${func.bLabel}`,
+        `   - Timed Up and Go (TUG 3 m): ${func.tugLabel}`,
+        `   - Estación Unipodal: ${func.uniLabel} (Der: ${func.uDer !== null ? func.uDer + ' s' : '--'} | Izq: ${func.uIzq !== null ? func.uIzq + ' s' : '--'})`,
+        ``,
+        `4. ESTADO NUTRICIONAL (MINSAL CHILE / MNA-SF):`,
+        `   - IMC Adulto Mayor: ${nut.imc !== null ? nut.imc.toFixed(1) + ' kg/m²' : '--'} (${nut.imcLabel}) | Pantorrilla: ${nut.pantorrilla !== null ? nut.pantorrilla.toFixed(1) + ' cm' : '--'} | Cintura: ${nut.cintura !== null ? nut.cintura.toFixed(1) + ' cm' : '--'}`,
+        `   - Cribado MNA-SF: ${nut.mnaLabel}`,
+        ``,
+        `5. ESFERA COGNITIVA Y AFECTIVA (VALIDACIÓN CHILE):`,
+        `   - Minimental Abreviado (MMSE-EFAM): ${cog.mmseLabel}`,
+        `   - Cuestionario de Pfeffer (PFAQ, Quiroga et al. 2004): ${cog.pfefferLabel}`,
+        `   - Depresión Geriátrica Yesavage (GDS-5, Hoyl et al. 2000): ${cog.gdsLabel}`,
+        ``,
+        `Generado con VGI·CL — Desarrollado por Guillermo Leiva Manzor, Licenciado en Nutrición y Dietética.`
+      ];
+      document.getElementById('clinical-report-text').textContent = lines.join('\n');
+    }
+
+    function renderEvidenceCards() {
+      const q = (document.getElementById('ev-search').value || '').toLowerCase().trim();
+      const filter = document.getElementById('ev-filter').value;
+      const filtered = EVIDENCE_DB.filter(item => {
+        if (filter !== 'all' && item.origin !== filter) return false;
+        if (!q) return true;
+        return (item.title + ' ' + item.cutoffs + ' ' + item.citation + ' ' + item.metrics).toLowerCase().includes(q);
+      });
+
+      const el = document.getElementById('evidence-cards');
+      if (!filtered.length) {
+        el.innerHTML = `<p class="text-xs text-slate-500 col-span-2 py-6 text-center">No se encontraron referencias que coincidan con "${q}".</p>`;
+        return;
+      }
+
+      el.innerHTML = filtered.map(item => `
+        <article class="panel p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug">${item.title}</h3>
+              <span class="tag shrink-0 ${item.origin === 'chile' ? 'badge-chile' : 'badge-neutral'}"><span class="tag-dot"></span>${item.badge}</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed"><strong class="text-slate-900">Cortes:</strong> ${item.cutoffs}</p>
+            <p class="text-xs text-slate-600 leading-relaxed"><strong class="text-slate-800">Evidencia:</strong> ${item.metrics}</p>
+          </div>
+          <div class="pt-2.5 border-t border-slate-100 flex items-end justify-between gap-2">
+            <p class="text-[11px] text-slate-500 leading-snug">${item.citation}</p>
+            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800">
+              Fuente <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+        </article>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. CHART.JS VISUALIZATIONS
+    // =========================================================================
+    function updateCharts(hg, sarc, func, nut, cog) {
+      if (typeof Chart === 'undefined') return;
+
+      const radarData = [hg.score100, sarc.score100, func.score100, nut.score100, cog.cogScore100, cog.moodScore100];
+      const radarCanvas = document.getElementById('chart-vgi-radar');
+      if (radarChart) {
+        radarChart.data.datasets[0].data = radarData;
+        radarChart.update();
+      } else if (radarCanvas) {
+        const ctx = radarCanvas.getContext('2d');
+        radarChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: ['Fuerza', 'Sarcopenia', 'Funcionalidad', 'Nutrición', 'Cognición', 'Ánimo'],
+            datasets: [{
+              label: 'Paciente (%)',
+              data: radarData,
+              fill: true,
+              backgroundColor: 'rgba(37, 99, 235, 0.16)',
+              borderColor: '#2563eb',
+              pointBackgroundColor: '#0ea5e9',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2,
+              pointRadius: 4.5,
+              borderWidth: 2.2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                ticks: { stepSize: 25, backdropColor: 'transparent', font: { size: 10 }, color: '#94a3b8' },
+                pointLabels: { font: { size: 11, weight: '600' }, color: '#334155' },
+                grid: { color: '#e2e8f0' },
+                angleLines: { color: '#e2e8f0' }
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const sex = state.patient.sexo === 'H' ? 'H' : 'M';
+      const norms = HANDGRIP_NORMS_CHILE[sex];
+      const groups = norms.groups;
+      const p10 = groups.map(g => norms.data[g].p10);
+      const p25 = groups.map(g => norms.data[g].p25);
+      const p50 = groups.map(g => norms.data[g].p50);
+      const p75 = groups.map(g => norms.data[g].p75);
+      const p90 = groups.map(g => norms.data[g].p90);
+
+      const patientSeries = groups.map(g => (g === hg.group && hg.maxVal !== null) ? hg.maxVal : null);
+      document.getElementById('hg-chart-subtitle').textContent = `Regresión cuantílica Chile (${norms.label}) · Lera et al. (2018)`;
+
+      const hgCanvas = document.getElementById('chart-handgrip');
+      if (handgripChart) {
+        handgripChart.data.labels = groups.map(g => g + ' a');
+        handgripChart.data.datasets[0].data = p90;
+        handgripChart.data.datasets[1].data = p75;
+        handgripChart.data.datasets[2].data = p50;
+        handgripChart.data.datasets[3].data = p25;
+        handgripChart.data.datasets[4].data = p10;
+        handgripChart.data.datasets[5].data = patientSeries;
+        handgripChart.update();
+      } else if (hgCanvas) {
+        handgripChart = new Chart(hgCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: groups.map(g => g + ' a'),
+            datasets: [
+              { label: 'p90', data: p90, borderColor: '#cbd5e1', borderDash: [3, 3], borderWidth: 1.5, pointRadius: 2, tension: 0.3, fill: false },
+              { label: 'p75', data: p75, borderColor: '#94a3b8', borderWidth: 1.5, pointRadius: 2, tension: 0.3, fill: false },
+              { label: 'p50 (Mediana)', data: p50, borderColor: '#0ea5e9', borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false },
+              { label: 'p25 (Corte riesgo)', data: p25, borderColor: '#e11d48', borderDash: [6, 3], borderWidth: 2.5, pointRadius: 3, tension: 0.3, fill: false },
+              { label: 'p10', data: p10, borderColor: '#fda4af', borderWidth: 1.5, pointRadius: 2, tension: 0.3, fill: false },
+              {
+                label: 'Paciente',
+                data: patientSeries,
+                borderColor: '#ffffff',
+                backgroundColor: '#2563eb',
+                pointRadius: 8,
+                pointHoverRadius: 10,
+                pointBorderWidth: 2.5,
+                showLine: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'Fuerza de prensión (kg)', font: { size: 11, weight: '600' }, color: '#475569' },
+                grid: { color: '#f1f5f9' },
+                ticks: { color: '#64748b' }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: '#64748b' }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: '#334155' } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. STOPWATCH, TABS, TOASTS & EVENT BINDING
+    // =========================================================================
+    let timerInterval = null;
+    let timerStartTime = 0;
+    let timerElapsed = 0;
+    let timerTargetId = null;
+
+    function showToast(msg, type = 'dark') {
+      const box = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const colors = type === 'rose' ? 'bg-rose-700 text-white' : 'bg-[#0b1222] text-white border border-white/10';
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium ${colors} transition-opacity`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 250);
+      }, 2400);
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById('tab-' + tabId);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        if (btn.dataset.tab === tabId) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      if (tabId === 'handgrip' && handgripChart) handgripChart.resize();
+      if (tabId === 'resumen' && radarChart) radarChart.resize();
+    }
+
+    function openTimerModal(targetId) {
+      timerTargetId = targetId;
+      const titles = {
+        'gait-time': 'Cronómetro · Velocidad de Marcha',
+        'func-tug': 'Cronómetro · Timed Up and Go',
+        'func-uni-der': 'Cronómetro · Estación Unipodal (Der)',
+        'func-uni-izq': 'Cronómetro · Estación Unipodal (Izq)'
+      };
+      document.getElementById('timer-title').textContent = titles[targetId] || 'Cronómetro Clínico';
+      resetTimer();
+      document.getElementById('timer-modal').classList.remove('hidden');
+    }
+
+    function resetTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerElapsed = 0;
+      document.getElementById('timer-display').textContent = '00.0 s';
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast('Resumen clínico copiado al portapapeles'),
+          () => execCopy(text)
+        );
+      } else {
+        execCopy(text);
+      }
+    }
+
+    function execCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen clínico copiado al portapapeles');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente', 'rose');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem('vgi_chile_saved_eval', JSON.stringify(state));
+        showToast('Evaluación guardada en este navegador');
+      } catch (err) {
+        showToast('No fue posible guardar en almacenamiento local', 'rose');
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+        document.getElementById('mobile-nav').classList.toggle('hidden');
+      });
+
+      document.getElementById('summary-kpis').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-tab]');
+        if (btn) switchTab(btn.dataset.jumpTab);
+      });
+
+      const loadPreset = (preset, msg) => {
+        const currentTab = state.activeTab;
+        state = JSON.parse(JSON.stringify(preset));
+        state.activeTab = currentTab;
+        state.normSexView = state.patient.sexo;
+        syncInputsFromState();
+        renderAll();
+        showToast(msg);
+      };
+      document.getElementById('btn-preset-robusto').addEventListener('click', () => loadPreset(PRESET_ROBUSTO, 'Caso de prueba: Adulto mayor robusto'));
+      document.getElementById('btn-preset-robusto-m').addEventListener('click', () => loadPreset(PRESET_ROBUSTO, 'Caso de prueba: Adulto mayor robusto'));
+      document.getElementById('btn-preset-riesgo').addEventListener('click', () => loadPreset(PRESET_RIESGO, 'Caso de prueba: Sarcopenia y riesgo de caídas'));
+      document.getElementById('btn-preset-riesgo-m').addEventListener('click', () => loadPreset(PRESET_RIESGO, 'Caso de prueba: Sarcopenia y riesgo de caídas'));
+      document.getElementById('btn-clear-all').addEventListener('click', () => loadPreset(EMPTY_STATE, 'Ficha limpiada para nueva evaluación'));
+      document.getElementById('btn-clear-all-m').addEventListener('click', () => loadPreset(EMPTY_STATE, 'Ficha limpiada para nueva evaluación'));
+
+      document.getElementById('btn-save-local').addEventListener('click', saveLocal);
+      document.getElementById('btn-save-local-m').addEventListener('click', saveLocal);
+
+      const bindInput = (id, setter) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const handler = () => {
+          state.isDemo = false;
+          setter(el.value);
+          renderAll();
+        };
+        el.addEventListener('input', handler);
+        el.addEventListener('change', handler);
+      };
+
+      bindInput('pt-nombre', v => state.patient.nombre = v);
+      bindInput('pt-edad', v => state.patient.edad = v);
+      bindInput('pt-sexo', v => { state.patient.sexo = v; state.normSexView = v; });
+      bindInput('pt-escolaridad', v => state.patient.escolaridad = v);
+      bindInput('pt-fecha', v => state.patient.fecha = v);
+
+      ['r1', 'r2', 'r3', 'l1', 'l2', 'l3'].forEach(k => bindInput('hg-' + k, v => state.handgrip[k] = v));
+      bindInput('hg-dominante', v => state.handgrip.dominante = v);
+
+      document.getElementById('btn-norm-m').addEventListener('click', () => { state.normSexView = 'M'; renderHandgripNormTable(); });
+      document.getElementById('btn-norm-h').addEventListener('click', () => { state.normSexView = 'H'; renderHandgripNormTable(); });
+
+      bindInput('ant-peso', v => { state.antropo.peso = v; document.getElementById('nut-peso').value = v; });
+      bindInput('nut-peso', v => { state.antropo.peso = v; document.getElementById('ant-peso').value = v; });
+      bindInput('ant-talla', v => { state.antropo.talla = v; document.getElementById('nut-talla').value = v; });
+      bindInput('nut-talla', v => { state.antropo.talla = v; document.getElementById('ant-talla').value = v; });
+      bindInput('ant-pantorrilla', v => { state.antropo.pantorrilla = v; document.getElementById('nut-pantorrilla').value = v; });
+      bindInput('nut-pantorrilla', v => { state.antropo.pantorrilla = v; document.getElementById('ant-pantorrilla').value = v; });
+      bindInput('ant-rodilla', v => state.antropo.rodilla = v);
+      bindInput('ant-cadera', v => state.antropo.cadera = v);
+      bindInput('nut-cintura', v => state.antropo.cintura = v);
+
+      bindInput('gait-dist', v => state.gait.dist = v);
+      bindInput('gait-time', v => state.gait.time = v);
+      bindInput('func-tug', v => state.func.tug = v);
+      bindInput('func-uni-der', v => state.func.uniDer = v);
+      bindInput('func-uni-izq', v => state.func.uniIzq = v);
+
+      document.getElementById('sarcf-items').addEventListener('click', (e) => {
+        const btn = e.target.closest('.sarcf-btn');
+        if (!btn) return;
+        state.isDemo = false;
+        state.sarcf[btn.dataset.sarcf] = parseInt(btn.dataset.val, 10);
+        renderAll();
+      });
+
+      document.getElementById('barthel-items').addEventListener('change', (e) => {
+        if (!e.target.dataset.barthel) return;
+        state.isDemo = false;
+        state.barthel[e.target.dataset.barthel] = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('mnasf-items').addEventListener('change', (e) => {
+        if (!e.target.dataset.mna) return;
+        state.isDemo = false;
+        state.mnasf[e.target.dataset.mna] = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('mmse-items').addEventListener('change', (e) => {
+        if (!e.target.dataset.mmse) return;
+        state.isDemo = false;
+        state.mmse[e.target.dataset.mmse] = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      document.getElementById('pfeffer-items').addEventListener('change', (e) => {
+        if (e.target.dataset.pfeffer === undefined) return;
+        state.isDemo = false;
+        state.pfeffer[parseInt(e.target.dataset.pfeffer, 10)] = parseInt(e.target.value, 10);
+        renderAll();
+      });
+
+      document.getElementById('gds-items').addEventListener('click', (e) => {
+        const btn = e.target.closest('.gds-btn');
+        if (!btn) return;
+        state.isDemo = false;
+        state.gds5[btn.dataset.gds] = btn.dataset.val;
+        renderAll();
+      });
+
+      document.getElementById('btn-copy-report').addEventListener('click', () => {
+        copyTextFallback(document.getElementById('clinical-report-text').textContent);
+      });
+      document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vgi-cl-${state.patient.fecha || 'evaluacion'}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Archivo JSON exportado');
+      });
+
+      document.getElementById('ev-search').addEventListener('input', renderEvidenceCards);
+      document.getElementById('ev-filter').addEventListener('change', renderEvidenceCards);
+
+      document.querySelectorAll('.btn-open-timer').forEach(btn => {
+        btn.addEventListener('click', () => openTimerModal(btn.dataset.timerTarget));
+      });
+      document.getElementById('timer-close').addEventListener('click', () => {
+        resetTimer();
+        document.getElementById('timer-modal').classList.add('hidden');
+      });
+      document.getElementById('timer-start').addEventListener('click', () => {
+        if (timerInterval) clearInterval(timerInterval);
+        timerStartTime = Date.now() - timerElapsed;
+        timerInterval = setInterval(() => {
+          timerElapsed = Date.now() - timerStartTime;
+          document.getElementById('timer-display').textContent = (timerElapsed / 1000).toFixed(1) + ' s';
+        }, 50);
+      });
+      document.getElementById('timer-stop').addEventListener('click', () => {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      });
+      document.getElementById('timer-reset').addEventListener('click', resetTimer);
+      document.getElementById('timer-apply').addEventListener('click', () => {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        const sec = (timerElapsed / 1000).toFixed(1);
+        if (timerTargetId && parseFloat(sec) > 0) {
+          const el = document.getElementById(timerTargetId);
+          if (el) {
+            el.value = sec;
+            el.dispatchEvent(new Event('input'));
+          }
+          showToast(`Tiempo aplicado: ${sec} s`);
+        }
+        document.getElementById('timer-modal').classList.add('hidden');
+      });
+    }
+
+    // =========================================================================
+    // 7. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem('vgi_chile_saved_eval');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.patient && parsed.handgrip) state = parsed;
+        }
+      } catch (e) { /* ignore storage errors in sandbox */ }
+
+      renderStaticForms();
+      syncInputsFromState();
+      bindEvents();
+      renderEvidenceCards();
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
